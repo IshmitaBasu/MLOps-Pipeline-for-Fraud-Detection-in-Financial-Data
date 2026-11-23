@@ -1,4 +1,4 @@
-"""Safeguards for the Stage 21 IBM AML validation-only baseline."""
+"""Safeguards for the IBM AML validation-only baseline study."""
 
 # %% Imports and fixtures
 from __future__ import annotations

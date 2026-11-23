@@ -2,9 +2,9 @@
 
 ## Status
 
-Implemented and checked locally on 6 October 2026. Future-online serving against the frozen training state is working. The exact Stage 14 pipeline is reused; no model was retrained, registered, promoted or evaluated again on the final test partition.
+Implemented and checked locally on 6 October 2026, then packaged and verified in Docker on 22 October 2026. Future-online serving against the frozen training state is working. The exact Stage 14 pipeline is reused; no model was retrained, promoted or evaluated again on the final test partition. The unchanged artifact was registered separately as research model version 1, but the API still loads the verified export bundle rather than loading from the registry.
 
-Checks used temporary synthetic stores and in-process FastAPI HTTP requests. No continuously running server was left behind. The canonical Feast files were not materialised or modified by the serving preparation.
+The original checks used temporary synthetic stores and in-process FastAPI HTTP requests. The later Docker check used the existing private serving bundle through a host bind mount. The canonical Feast files were not materialised or modified by either verification path.
 
 ## Verified full-size serving bundle
 
@@ -17,7 +17,7 @@ Checks used temporary synthetic stores and in-process FastAPI HTTP requests. No 
 | Expected latest sender-location entities | 3,208,923 |
 | Latest effective snapshot cutoff | `2024-01-01T22:53:53.515484+00:00` |
 | Primary research threshold | `0.5226022799524157` |
-| Registry / production approval | Neither performed |
+| Registry / production approval | Research version 1 registered later / production approval false |
 
 The source tables contain multiple historical snapshots per entity, so these latest entity counts are smaller than the snapshot-row totals documented in Stage 09. Full source hashes, model schema, library versions and copied online row counts were verified. Future-online queries are accepted only after the recorded cutoff.
 
@@ -25,7 +25,11 @@ The source tables contain multiple historical snapshots per entity, so these lat
 
 Twelve serving tests cover request validation and timezone conversion, exact model-input order, missing numeric values, cold starts, new locations, invalid counts, label/history injection, duplicate IDs, conflicting requests, store outages and rejection of historical online requests.
 
-The complete repository suite passed: 93 tests, including the 12 new serving tests. It was run from `Code snippets`; a thesis-root invocation initially failed two existing repository-relative path checks, so the documented full-suite command now enters the repository first. The framework emits a non-failing deprecation warning about its HTTP test-client dependency; no unrelated framework upgrade was performed.
+At the initial serving implementation, the complete repository suite passed 93 tests, including the 12 new serving tests. It was run from `Code snippets`; a thesis-root invocation initially failed two existing repository-relative path checks, so the documented full-suite command enters the repository first.
+
+After the serving-contract refactor, Docker packaging, container prediction and documentation update, the expanded full repository suite was run again on 22 October 2026. It completed 141 tests in 32.767 seconds with `OK`; there were no failures or errors. This regression run included data ingestion, feature-store, modelling, test-isolation, registration, API, monitoring, predictive-signal and IBM AML safeguards. It did not retrain the research model or rescore the completed final test partition.
+
+Three warning categories were visible but did not affect the result: MLflow recommended adding `predict` type hints for automatic validation/signature inference; Starlette reported a future test-client dependency migration; and the IBM LightGBM round-trip test repeated the expected warning that pickle/cloudpickle artifacts must be loaded only from trusted sources. No dependency was changed solely to hide these warnings.
 
 The synthetic snapshot index matched the directly calculated training history and excluded validation/test contributions. Equal-time training events saw no same-time history. A real temporary Feast store returned the expected `(2, 2)` counts for a known pair, `(2, 0)` for a new pair and `(0, 0)` for an unseen sender. Historical retrieval at the tied first event returned zero. Removing a synthetic known-state row caused failure rather than a zero default. No canonical store rows were removed.
 
@@ -74,13 +78,38 @@ Figure 2. The API returns the score, unchanged threshold, decision and model/sta
 
 The manual request supplied the example account, Berlin location, amount `120.0` and the prepared example predictors from the feature contract. Its score matches the earlier technical demonstration. This confirms browser-to-server request handling and a versioned model response; it does not establish genuine transaction legitimacy, fraud-detection quality or a latency benchmark. The listed HTTP 422 validation response below the successful Swagger response is schema documentation, not evidence that this request failed.
 
+## Dockerized prediction verification
+
+On 22 October 2026, image `financial-fraud-research-api:research-v1` was built from the repository Dockerfile. A container named `financial-fraud-research-api` was started with host address `127.0.0.1:8000` mapped to container port `8000`. The ignored `serving_artifacts/research_v1` directory was bind-mounted into the container so that the verified model and frozen feature state could be read and the prediction ledger could persist on the host.
+
+The readiness and liveness endpoints returned HTTP 200. Swagger loaded from the container, and one invented transaction was submitted through `/predict`. The host ledger was subsequently inspected in read-only mode and contained exactly one row with the Docker demonstration identifier.
+
+| Docker verification field | Recorded value |
+| --- | --- |
+| Image | `financial-fraud-research-api:research-v1` |
+| Container | `financial-fraud-research-api` |
+| Host/container mapping | `127.0.0.1:8000` to container `8000` |
+| Transaction | `docker-demo-20261022-001` |
+| Event time after normalization | `2026-10-22T16:00:00+00:00` |
+| Retrieved history | Sender 0, sender-location 0, new-location flag 0 |
+| Cold start | True |
+| Score | `0.5310478538768171` |
+| Frozen threshold | `0.5226022799524157` |
+| Decision | `review` |
+| Model run | `37b41018f28646598344fbcfe4ea4db6` |
+| Production approved | False |
+| Recorded request latency | Approximately 479.83 ms |
+| Ledger result | One Docker demonstration row persisted; four total historical demonstration rows were present |
+
+This is an end-to-end serving check, not a new model evaluation. The invented row has no known fraud outcome, so the `review` result cannot be classified as correct or incorrect. The single latency observation includes local container and feature-access conditions and is not a benchmark or service-level claim. The request did not update the frozen feature state, retrain the model, read the held-out test partition or modify MLflow evidence.
+
 ## Remaining boundaries
 
 - Local, unauthenticated, single-worker prototype only; not deployed publicly.
 - Frozen latest training history only; requests do not advance behavioural state.
 - Original upstream score features are supplied by the caller; their live computation is not implemented.
 - The serving ledger is persistent and private; automated retention and access controls remain unimplemented.
-- MLflow Registry integration, delayed-label monitoring, investigation rules, Streamlit and Docker remain pending.
+- Registry-backed API loading, a real delayed-label join, the canonical monitoring reference and Streamlit remain pending. Docker packaging and local container verification are complete for FastAPI only; MLflow is still a workstation process.
 - Final test evidence remains closed to further tuning or repeated evaluation.
 
 Research-model registration subsequently completed on 8 October 2026: [Stage 16 registration](16_research_model_registration.md) records version 1 and its exact source checksum. The Stage 15 API still uses the existing exported bundle, and its recorded `model_registered=false` field is historical bundle metadata, not the status of the separate later registry record. The next serving implementation is registry-to-API provenance with an explicitly pinned research version; no production champion has been declared.

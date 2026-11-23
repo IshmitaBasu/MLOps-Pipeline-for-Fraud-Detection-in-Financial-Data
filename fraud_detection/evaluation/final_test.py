@@ -23,8 +23,8 @@ from fraud_detection.features.sender_location_history import (
     fixed_workload_table,
     validate_history_features,
 )
+from fraud_detection.serving.contract import FROZEN_THRESHOLD
 
-FROZEN_THRESHOLD = 0.5226022799524157
 STAGE_13_SUMMARY_RUN_ID = "5920c17849574c11b4854c3c5290bc41"
 FROZEN_ALERT_RATES = (0.01, 0.05, 0.10)
 

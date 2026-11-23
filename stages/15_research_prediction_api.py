@@ -25,6 +25,12 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("prepare", "verify", "serve"), default="verify")
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
+    parser.add_argument(
+        "--host",
+        choices=("127.0.0.1", "0.0.0.0"),
+        default="127.0.0.1",
+        help="Use 0.0.0.0 only inside a container; publish the container port to localhost on the host machine.",
+    )
     parser.add_argument("--port", type=int, default=8000)
     return parser.parse_args()
 
@@ -53,7 +59,7 @@ def main() -> None:
     else:
         import uvicorn
 
-        uvicorn.run(create_app(manifest_path=manifest), host="127.0.0.1", port=args.port, workers=1)
+        uvicorn.run(create_app(manifest_path=manifest), host=args.host, port=args.port, workers=1)
 
 
 if __name__ == "__main__":

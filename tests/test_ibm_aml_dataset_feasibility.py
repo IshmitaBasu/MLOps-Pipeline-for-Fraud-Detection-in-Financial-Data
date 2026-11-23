@@ -1,4 +1,4 @@
-"""Synthetic safeguards for the Stage 20 IBM AML feasibility audit."""
+"""Synthetic safeguards for the IBM AML feasibility study."""
 
 # %% Imports and fixture helpers
 from __future__ import annotations

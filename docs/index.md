@@ -12,6 +12,7 @@ This page is the starting point for the project documentation. The repository ro
 | Documentation figures | [`docs/images/`](images/) |
 | Notebook-generated reports | [`docs/reports/`](reports/) |
 | Directly runnable workflow files | [`stages/`](../stages/) |
+| Supporting-study runners | [`studies/`](../studies/) |
 | Reusable implementation code | [`fraud_detection/`](../fraud_detection/) |
 | Automated safeguards | [`tests/`](../tests/) |
 
@@ -39,12 +40,20 @@ This page is the starting point for the project documentation. The repository ro
 - [`16_research_model_registration.md`](experiments/16_research_model_registration.md): MLflow registration and future versions.
 - [`18_batch_monitoring_implementation_guide.md`](experiments/18_batch_monitoring_implementation_guide.md): monitoring inputs and commands.
 
-### Predictive signal and alternative dataset work
+### Predictive signal
 
 - [`17_predictive_signal_diagnostics_results.md`](experiments/17_predictive_signal_diagnostics_results.md): training-only univariate evidence.
 - [`19_multivariate_signal_diagnostics.md`](experiments/19_multivariate_signal_diagnostics.md): multivariate evidence.
-- [`20_ibm_aml_dataset_feasibility_audit.md`](experiments/20_ibm_aml_dataset_feasibility_audit.md): IBM HI-Small feasibility.
-- [`21_ibm_aml_baseline_plan.md`](experiments/21_ibm_aml_baseline_plan.md): fixed validation baseline and its result.
+
+### Supporting dataset studies
+
+- [`dataset_feasibility.md`](../studies/ibm_aml/dataset_feasibility.md): IBM HI-Small feasibility evidence.
+- [`validation_baseline.md`](../studies/ibm_aml/validation_baseline.md): fixed IBM AML validation baseline and its result.
+- [`account_behaviour_comparison.md`](../studies/ibm_aml/account_behaviour_comparison.md): controlled past-only account-feature comparison.
+- [`benchmark_results.md`](../studies/handbook_simulated_fraud/benchmark_results.md): Fraud Detection Handbook simulated-fraud benchmark.
+- [`dataset_comparative_analysis.md`](../studies/dataset_comparative_analysis.md): conclusion-oriented comparison of the original, IBM, and Handbook evidence.
+
+The IBM AML and Handbook files are deliberately outside the numbered workflow. They investigate alternative datasets under separate lineage and do not change the original model, completed test evidence, feature store or API.
 
 ## Reading one experiment
 

@@ -17,16 +17,15 @@ from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder
 
-from fraud_detection.common.modeling import CATEGORICAL_FEATURES, FEATURE_COLUMNS, NUMERIC_FEATURES
+from fraud_detection.common.modeling import CATEGORICAL_FEATURES, NUMERIC_FEATURES
 from fraud_detection.features.sender_location_history import (
     HISTORY_FEATURES,
     build_development_frames,
     restore_raw_source_order,
 )
+from fraud_detection.serving.contract import FEATURE_SET_NAME, MODEL_FEATURES
 
 RANDOM_STATE: Final = 42
-FEATURE_SET_NAME: Final = "original_v1_plus_fraud_behaviour_features_v2"
-MODEL_FEATURES: Final = [*FEATURE_COLUMNS, *HISTORY_FEATURES]
 MODEL_NUMERIC_FEATURES: Final = [*NUMERIC_FEATURES, *HISTORY_FEATURES]
 
 

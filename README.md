@@ -6,7 +6,9 @@
 
 This repository contains the implementation and evidence for a Master's thesis on building an end-to-end MLOps pipeline for financial fraud detection.
 
-The project focuses on detecting fraudulent transactions and making the machine-learning workflow reproducible, traceable, and maintainable. Data preparation, automated batch ingestion, Feast contracts, model comparisons, imbalance experiments, tuning, voting diagnostics, and final test evaluation are complete. The evaluated LightGBM uses the frozen validation maximum-F1 threshold, with separate review-workload scenarios. Test results confirm weak predictive performance. The fitted pipeline is used by a technically verified local research API with isolated frozen history and prediction logs. Its unchanged artifact is also registered as a research-only MLflow version; registry-backed API loading and production promotion have not occurred. A separate feasibility audit has accepted IBM HI-Small as a possible second dataset for a small AML baseline, without replacing the completed fraud pipeline.
+The project focuses on detecting fraudulent transactions and making the machine-learning workflow reproducible, traceable, and maintainable. Data preparation, automated batch ingestion, Feast contracts, model comparisons, imbalance experiments, tuning, voting diagnostics, and final test evaluation are complete. The evaluated LightGBM uses the frozen validation maximum-F1 threshold, with separate review-workload scenarios. Test results confirm weak predictive performance. The fitted pipeline is used by a technically verified local research API with isolated frozen history and prediction logs. The FastAPI service has also been packaged and verified in a localhost-only Docker container using a mounted private serving bundle. The unchanged model artifact is registered as a research-only MLflow version; registry-backed API loading and production promotion have not occurred. A separate feasibility audit has accepted IBM HI-Small as a possible second dataset for a small AML baseline, without replacing the completed fraud pipeline.
+
+This is a local, production-oriented research prototype rather than a production fraud-detection system. New same-schema batches can be validated, cleaned and stored, but their arrival does not retrain the model, replace its frozen Feast state or promote a registry version. That boundary is a governance and evidence requirement, not merely a response to limited local computing power: retraining would require enough reviewed labelled data, a justified trigger, a new validation protocol, comparison with the retained model and an explicit approval decision. The detailed boundary is documented in [Automated data ingestion](docs/experiments/automated_data_pipeline.md#separation-from-the-ml-pipeline).
 
 ## Current Workflow
 
@@ -29,14 +31,15 @@ The workflow follows this process-model order:
 15. Stage 13 validation threshold and voting-ensemble comparison - complete; LightGBM reference retained
 16. Final evaluation rules - frozen; validation maximum-F1 threshold plus three workload scenarios
 17. Stage 14 final test evaluation - complete; exact evaluated pipeline saved
-18. Local FastAPI research serving and versioned prediction logging - implemented and technically verified; registry integration pending
+18. Local FastAPI research serving, versioned prediction logging and Docker verification - implemented; registry-backed loading pending
 19. Stage 16 research-model registration - complete; `financial_fraud_lightgbm_research`, version 1; no production promotion
 20. Stage 17 training-only predictive-signal diagnostics - full training analysis completed; dataset-definition questions remain open
 21. Stage 18 batch monitoring and human-gated investigation rules - implemented and smoke-checked; canonical reference pending
 22. Stage 19 training-only multivariate-signal diagnostic - complete; no clear incremental interaction signal
-23. Stage 20 IBM AML dataset feasibility audit - complete; retained as a second-dataset candidate
-24. Stage 21 IBM AML small baseline - full validation complete; limited signal, test remains locked
-25. Streamlit monitoring visualization - planned
+23. Local FastAPI Docker image and container demonstration - complete
+24. Streamlit monitoring visualization - planned
+
+The alternative IBM AML investigation is a supporting dataset study, not another stage in the main MLOps sequence. Its feasibility audit, fixed validation baseline and account-behaviour comparison are complete. Past-only account features improved the IBM validation result, but absolute performance remains limited and its test partition remains locked.
 
 This order is intentional. The initial EDA happens before cleaning so that the cleaning decisions are based on evidence from the raw data. The baseline stage compares fixed non-skill, linear, and nonlinear configurations using only the original predictors. The feature experiment then keeps the selected Random Forest fixed and changes only the input features. Model-family screening, imbalance handling, and tuning were subsequently kept as separate controlled experiments.
 
@@ -76,8 +79,10 @@ This order is intentional. The initial EDA happens before cleaning so that the c
 - Added a training-only multivariate-signal diagnostic with an internal development/audit split, three fixed feature groups, four predeclared interactions, a shuffled-label control, stability slices, MLflow evidence and automated leakage checks.
 - Completed the full Stage 19 diagnostic on 3.5 million frozen training rows. Real-label models exceeded the shuffled control, but the four explicit interactions added only 0.000108 AP over the supplied main fields and did not improve on the simpler core feature set.
 - Completed the aggregate-only IBM HI-Small feasibility audit on 5,078,345 rows. All technical conditions passed, 5,177 laundering labels were present, and the dataset was retained as a second-dataset candidate rather than a replacement for the current fraud evidence.
-- Implemented the fixed Stage 21 validation-only LightGBM baseline with primary-period filtering, deterministic stratified splitting, test isolation, fixed workload and stability evidence, currency-safe amount reporting and a non-progressing smoke run.
-- Completed the Stage 21 full validation run. Average Precision was 0.006142, or 6.90 times the 0.0890% prevalence, but top-1% recall was only 9.00%; the fixed outcome is `discuss_limited_signal`, and the IBM test partition remains untouched.
+- Implemented the fixed IBM AML validation-only LightGBM baseline with primary-period filtering, deterministic stratified splitting, test isolation, fixed workload and stability evidence, currency-safe amount reporting and a non-progressing smoke run.
+- Completed the IBM AML full validation run. Average Precision was 0.006142, or 6.90 times the 0.0890% prevalence, but top-1% recall was only 9.00%; the fixed outcome is `discuss_limited_signal`, and the IBM test partition remains untouched.
+- Completed the IBM AML account-behaviour comparison on the frozen validation split. Average Precision increased from 0.006142 to 0.008467 (+37.85%) and top-1% recall increased from 9.00% to 12.68%; the candidate is retained for research interpretation, but absolute performance remains limited and the IBM test stays locked.
+- Re-ran the complete repository regression suite after introducing the shared point-in-time history utility: all 149 tests passed in 23.539 seconds.
 
 ## Current Data Artifacts
 
@@ -121,8 +126,15 @@ The Feast handoff separates predictors from labels. Feast registers only the ten
 Code snippets/
 |-- README.md                         # Project status, results and run commands
 |-- requirements.txt                  # Python dependencies
+|-- requirements-serving.txt          # Pinned dependencies for the FastAPI image
 |-- pyproject.toml                    # Formatting and test configuration
-|-- stages/                           # Chronological runnable scripts, 02-21
+|-- Dockerfile                        # Local research API container image
+|-- .dockerignore                     # Minimal, data-free Docker build context
+|-- stages/                           # Main chronological thesis workflow, 02-19
+|-- studies/                          # Self-contained alternative-dataset studies and evidence
+|   |-- dataset_comparative_analysis.md # Original vs. IBM vs. Handbook conclusion
+|   |-- ibm_aml/                      # IBM AML runners, protocols, and results
+|   `-- handbook_simulated_fraud/     # Handbook simulator runner and benchmark evidence
 |-- notebooks/                        # Stage 01 and Stage 03 exploratory notebooks
 |-- fraud_detection/                  # Reusable implementation package
 |   |-- common/                       # Paths, I/O, shared modelling and training data
@@ -132,10 +144,10 @@ Code snippets/
 |   |-- diagnostics/                  # Predictive-signal investigations
 |   |-- serving/                      # Research API and registered-model wrapper
 |   |-- monitoring/                   # Monitoring and reference-profile logic
-|   `-- datasets/                     # IBM AML feasibility and baseline logic
+|   `-- datasets/                     # Reusable IBM AML and Handbook data-preparation logic
 |-- docs/
 |   |-- index.md                      # Documentation starting point
-|   |-- experiments/                  # Plans, guides, results and interpretation
+|   |-- experiments/                  # Main-workflow plans, guides and results
 |   |-- images/                       # Committed evidence figures
 |   |-- architecture/                 # Draw.io architecture source
 |   `-- reports/                      # Notebook-generated reports
@@ -195,8 +207,11 @@ The quickest documentation entry point is [`docs/index.md`](docs/index.md).
 | How are reference profiles, CSV batches and the API ledger monitored? | [Stage 18 implementation guide](docs/experiments/18_batch_monitoring_implementation_guide.md) |
 | Which Stage 18 checks have completed? | [Stage 18 results](docs/experiments/18_batch_monitoring_results.md) |
 | How does the training-only multivariate-pattern check work, and how is it run? | [Stage 19 multivariate-signal diagnostic](docs/experiments/19_multivariate_signal_diagnostics.md) |
-| Why was IBM HI-Small examined, and what did the feasibility audit conclude? | [Stage 20 IBM AML dataset feasibility audit](docs/experiments/20_ibm_aml_dataset_feasibility_audit.md) |
-| What was fixed for the IBM AML baseline, and what did validation conclude? | [Stage 21 IBM AML baseline plan and results](docs/experiments/21_ibm_aml_baseline_plan.md) |
+| Why was IBM HI-Small examined, and what did the feasibility audit conclude? | [IBM AML dataset feasibility study](studies/ibm_aml/dataset_feasibility.md) |
+| What was fixed for the IBM AML baseline, and what did validation conclude? | [IBM AML validation baseline](studies/ibm_aml/validation_baseline.md) |
+| How will past-only account behaviour be compared across the two datasets? | [IBM AML account-behaviour comparison](studies/ibm_aml/account_behaviour_comparison.md) |
+| What happened in the Fraud Detection Handbook simulated-fraud benchmark? | [Handbook benchmark results](studies/handbook_simulated_fraud/benchmark_results.md) |
+| What is the conclusion of the original, IBM, and Handbook comparison? | [Cross-dataset comparative analysis](studies/dataset_comparative_analysis.md) |
 | Where are precision, recall, F1, accuracy, balanced accuracy, and confusion counts for the revised models? | [Stage 11 classification comparison](docs/experiments/11_model_family_comparison_results.md#classification-metrics-at-each-models-maximum-f1-rule) |
 | What do the retained LightGBM's complete metrics and different review workloads mean? | [Stage 12 consolidated validation report](docs/experiments/12_lightgbm_tuning_results.md#complete-validation-metrics-for-the-retained-lightgbm) |
 | What is the frozen original-feature benchmark? | `docs/experiments/original_feature_benchmark_v1.md` |
@@ -362,11 +377,13 @@ Run the automated test suite with:
 ```powershell
 Push-Location ".\Code snippets"
 try {
-    & "..\masters_thesis\Scripts\python.exe" -m pytest tests -q
+    & "..\masters_thesis\Scripts\python.exe" -m unittest discover -s tests -v
 } finally {
     Pop-Location
 }
 ```
+
+The full regression suite completed after the Docker/API work on 22 October 2026: 141 tests ran in 32.767 seconds with `OK`. The run emitted non-failing warnings about missing MLflow `predict` type hints, a future Starlette test-client dependency change and trusted local pickle/cloudpickle model persistence. No test failed, no model was retrained and the completed final test partition was not scored again.
 
 Open the local MLflow interface on Windows with one worker:
 
@@ -394,9 +411,11 @@ Stage 19 is implemented in `stages/19_training_multivariate_signal_diagnostics_w
 
 ## IBM AML second-dataset feasibility
 
-Stage 20 is described in the [IBM AML dataset feasibility audit](docs/experiments/20_ibm_aml_dataset_feasibility_audit.md). The read-only, chunked audit verified the local IBM HI-Small file and inspected all 5,078,345 rows without exporting account identifiers or training a model. The corrected full run `5bdc8b842b5e4ac5a88925e5935ef6ea` found 5,177 laundering labels, clean structure and timestamps, and high past-only sender and receiver history coverage. All fixed technical conditions passed.
+The supporting study is described in the [IBM AML dataset feasibility audit](studies/ibm_aml/dataset_feasibility.md). The read-only, chunked audit verified the local IBM HI-Small file and inspected all 5,078,345 rows without exporting account identifiers or training a model. The corrected full run `5bdc8b842b5e4ac5a88925e5935ef6ea` found 5,177 laundering labels, clean structure and timestamps, and high past-only sender and receiver history coverage. All fixed technical conditions passed.
 
-The outcome is `second_dataset_candidate`, not dataset replacement. The target is synthetic money laundering rather than general transaction fraud, the raw rows require chronological sorting, and the unusually enriched late tail is excluded using the boundary fixed before modelling. The [Stage 21 baseline protocol and results](docs/experiments/21_ibm_aml_baseline_plan.md) record the primary-period population, stratified split, one untuned LightGBM, validation metrics and stopping rule. The successful full run `94ccbdf8542f41f88b8b9fbb6d694db2` achieved 6.90 times prevalence Average Precision and stable subgroup lifts, but top-1% recall was only 9.00%. Its outcome is `discuss_limited_signal`; the held-out IBM test remains locked. The existing model, registry, API, Feast contract and completed fraud-test evidence are unchanged.
+The outcome is `second_dataset_candidate`, not dataset replacement. The target is synthetic money laundering rather than general transaction fraud, the raw rows require chronological sorting, and the unusually enriched late tail is excluded using the boundary fixed before modelling. The [validation-baseline protocol and results](studies/ibm_aml/validation_baseline.md) record the primary-period population, stratified split, one untuned LightGBM, validation metrics and stopping rule. The successful full run `94ccbdf8542f41f88b8b9fbb6d694db2` achieved 6.90 times prevalence Average Precision and stable subgroup lifts, but top-1% recall was only 9.00%. Its outcome is `discuss_limited_signal`; the held-out IBM test remains locked. The existing model, registry, API, Feast contract and completed fraud-test evidence are unchanged.
+
+The [IBM AML account-behaviour comparison](studies/ibm_aml/account_behaviour_comparison.md) kept the IBM split, LightGBM settings and class weighting fixed while adding strictly past-only sender, receiver and sender-receiver counts. Raw account identifiers were removed before fitting and were never logged. Full run `6a20d772dc9d472bbaa3512290272dfc` increased Average Precision from 0.006142 to 0.008467 and top-1% recall from 9.00% to 12.68%, so the candidate passed the fixed rule. This supporting study is the IBM counterpart to the completed original-dataset sender-history experiment; only within-dataset changes are interpreted.
 
 ## Research model registry
 
@@ -409,6 +428,46 @@ Read-only verification from the thesis root:
 ```powershell
 .\masters_thesis\Scripts\python.exe ".\Code snippets\stages\16_register_research_model.py" --mode verify
 ```
+
+## Dockerized research API
+
+The Stage 15 FastAPI service is packaged as image `financial-fraud-research-api:research-v1`. The image contains the API code and pinned serving dependencies, but it does not contain raw data, MLflow state, the trained model bundle or prediction history. The existing ignored `serving_artifacts/research_v1` directory is mounted when the container starts so the exact evaluated pipeline and frozen Feast state are reused and prediction logs persist on the host.
+
+Build the image from the thesis workspace:
+
+```powershell
+Push-Location ".\Code snippets"
+try {
+    docker build --check --progress plain --file Dockerfile .
+    docker build --progress plain --tag financial-fraud-research-api:research-v1 --file Dockerfile .
+} finally {
+    Pop-Location
+}
+```
+
+Start the localhost-only container:
+
+```powershell
+$servingBundle = (Resolve-Path ".\Code snippets\serving_artifacts\research_v1").Path
+
+docker run --detach --rm `
+    --name financial-fraud-research-api `
+    --publish 127.0.0.1:8000:8000 `
+    --mount "type=bind,source=$servingBundle,target=/app/serving_artifacts/research_v1" `
+    financial-fraud-research-api:research-v1
+```
+
+Open `http://127.0.0.1:8000/docs`. Inspect or stop the service with:
+
+```powershell
+docker inspect --format "{{.State.Health.Status}}" financial-fraud-research-api
+docker logs --tail 30 financial-fraud-research-api
+docker stop financial-fraud-research-api
+```
+
+The 22 October 2026 container check returned HTTP 200 and persisted invented transaction `docker-demo-20261022-001`. Its uncalibrated score was `0.5310478538768171`, above threshold `0.5226022799524157`, so the research response was `review`. The request was a cold start with zero frozen sender and sender-location history. This proves the local containerized serving path and ledger persistence; it is not fraud-label evidence, a latency benchmark or production approval. Full commands, the response record and limitations are in the [Stage 15 implementation guide](docs/experiments/15_research_prediction_api_implementation_guide.md) and [Stage 15 results](docs/experiments/15_research_prediction_api_results.md).
+
+After this container verification, the complete 141-test repository suite passed. This covers ingestion isolation, leakage safeguards, feature-store behaviour, model-development boundaries, final-test protections, registration, API serving, monitoring decisions and both dataset investigations.
 
 ## Documentation figures
 
@@ -426,27 +485,27 @@ This script reads recorded JSON and CSV results only. It does not train models, 
 
 ## Next Steps
 
-- Share the completed Stage 21 validation evidence and decide whether the limited IBM signal justifies one further controlled experiment; keep its test partition locked meanwhile.
+- Share the completed within-dataset account-behaviour comparison and its absolute limitations; keep the IBM test partition locked unless a separate test decision is explicitly made.
 - Preserve the completed Stage 19 aggregate evidence and use it when explaining why the dataset supports only weak fraud discrimination.
 - Add the specified MLflow images to the baseline comparison document and complete its final human review.
 - Communicate the completed validation, voting, and final test findings, with the model's limitations.
 - Extend the implemented future-online adapter's parity evidence for historical training/validation replay if that separate path is needed; never replay the consumed final test for selection.
 - Preserve the registered research model, frozen benchmark, and original test evidence; do not retune against the completed test results.
-- Integrate explicit research-model registration with the implemented local FastAPI serving and versioned prediction ledger.
+- Implement explicitly pinned registry-backed API loading while preserving the current export-backed serving path and versioned prediction ledger.
 - Freeze a provenance-controlled scored monitoring reference without using the consumed test partition.
 - Run Stage 18 on sufficiently large future API batches and join delayed labels through a separately controlled process.
 - Build the Streamlit monitoring dashboard.
-- Package the MLflow, FastAPI, and Streamlit services for the planned local Docker deployment.
+- Preserve the verified FastAPI Docker image definition; decide separately whether MLflow or a future Streamlit dashboard needs containerization.
 - Add serving, monitoring, cost, registration, and end-to-end integration tests.
 - Define the human or rule-based promotion decision that selects an automated batch for a future ML experiment; do not retrain solely because data arrived.
 
 ## Status
 
-Modelling through Stage 14 final evaluation is complete. The final test was scored once at validation-frozen rules; it confirmed weak fraud discrimination and an excessive review burden at the primary benchmark. The exact fitted LightGBM pipeline and protocol are preserved in MLflow run `37b41018f28646598344fbcfe4ea4db6`. The revised test partition is now evaluated and cannot be reused for further tuning. The unchanged artifact is registered as research model `financial_fraud_lightgbm_research`, version 1, with production approval false. Data arrival still triggers only validation and database ingestion, rather than training or modification of the frozen Feast baseline. Stage 15 implements local future-online FastAPI serving using an isolated frozen history and persistent prediction ledger. Stage 18 implements batch monitoring and human-gated investigation rules; its canonical reference is pending. Stage 19 is complete and confirms real but weak multivariate signal without a useful increment from the four tested interactions. Stage 20 accepts IBM HI-Small only as a technically feasible second-dataset candidate. Stage 21 full validation found stable but operationally limited signal, so its test partition remains locked pending a scope decision. Registry-backed API loading, the dashboard, and container deployment remain to be implemented.
+Modelling through Stage 14 final evaluation is complete. The final test was scored once at validation-frozen rules; it confirmed weak fraud discrimination and an excessive review burden at the primary benchmark. The exact fitted LightGBM pipeline and protocol are preserved in MLflow run `37b41018f28646598344fbcfe4ea4db6`. The revised test partition is now evaluated and cannot be reused for further tuning. The unchanged artifact is registered as research model `financial_fraud_lightgbm_research`, version 1, with production approval false. Data arrival still triggers only validation and database ingestion, rather than training or modification of the frozen Feast baseline. Stage 15 implements local future-online FastAPI serving using an isolated frozen history and persistent prediction ledger. Its FastAPI image and localhost-only Docker container were verified on 22 October 2026 with one invented cold-start transaction; the request was persisted in the mounted host ledger, without model training, test access or feature-state updates. Stage 18 implements batch monitoring and human-gated investigation rules; its canonical reference is pending. Stage 19 is complete and confirms real but weak multivariate signal without a useful increment from the four tested interactions. In the separate IBM AML supporting study, past-only account behaviour improved the fixed validation baseline, although top-1% recall remains only 12.68%. The IBM test partition remains locked. Registry-backed API loading and the dashboard remain to be implemented.
 
 Stage 13 voting and threshold diagnostics are also complete. Neither ensemble passed the equal-workload progression rule, so LightGBM remains the development model. The full results and threshold trade-offs are documented in `docs/experiments/13_voting_classifier_comparison_results.md`.
 
-The three UML diagrams in `docs/architecture/Architecture_Diagram.drawio` describe the target thesis prototype and distinguish implemented workflows, local research serving, research registration, and the Stage 18 monitoring engine from pending registry-to-API integration, a canonical monitoring reference, dashboard, and Docker components. The activity diagram shows validation-only selection, a frozen model and rule, and the completed one-time final test without a feedback path into tuning. The evaluated LightGBM pipeline is a research artifact, not a production-approved champion. Both modelling histories and Feast v2 counts use the frozen training population. The implemented online adapter verifies frozen latest-state counts and rejects historical timestamps; a historical replay endpoint remains unimplemented. Its design and checks are recorded in the three Stage 15 documents.
+The three UML diagrams in `docs/architecture/Architecture_Diagram.drawio` describe the target thesis prototype and distinguish implemented workflows, local research serving, FastAPI containerization, research registration, and the Stage 18 monitoring engine from pending registry-backed API loading, a canonical monitoring reference and dashboard. The deployment view keeps MLflow on the workstation and shows the localhost Docker port mapping, readiness health check and mounted private serving bundle. The activity diagram shows validation-only selection, a frozen model and rule, and the completed one-time final test without a feedback path into tuning. The evaluated LightGBM pipeline is a research artifact, not a production-approved champion. Both modelling histories and Feast v2 counts use the frozen training population. The implemented online adapter verifies frozen latest-state counts and rejects historical timestamps; a historical replay endpoint remains unimplemented. Its design and checks are recorded in the three Stage 15 documents.
 
 ## Author
 

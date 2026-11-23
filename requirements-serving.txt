@@ -1,0 +1,13 @@
+# Runtime dependencies for the Stage 15 research prediction API.
+# Training, experimentation, plotting and test-only packages are intentionally excluded.
+numpy==2.4.6
+pandas==2.3.3
+pyarrow==24.0.0
+scikit-learn==1.9.0
+imbalanced-learn==0.14.2
+lightgbm==4.7.0
+joblib==1.5.3
+feast==0.65.0
+fastapi==0.139.2
+pydantic==2.13.4
+uvicorn==0.34.0

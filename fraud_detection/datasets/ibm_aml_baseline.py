@@ -1,4 +1,4 @@
-"""Pure preparation, modelling and validation helpers for the Stage 21 IBM AML baseline."""
+"""Pure preparation, modelling and validation helpers for the IBM AML baseline study."""
 
 # %% Imports and frozen protocol
 from __future__ import annotations
@@ -41,6 +41,7 @@ ID_COLUMN: Final = "transaction_key_hash"
 SOURCE_ROW_COLUMN: Final = "source_row_number"
 AMOUNT_COLUMN: Final = "amount_paid"
 CURRENCY_COLUMN: Final = "payment_currency"
+ACCOUNT_COLUMNS: Final = ["from_account", "to_account"]
 
 CATEGORICAL_FEATURES: Final = [
     "from_bank",
@@ -135,17 +136,19 @@ def deterministic_transaction_hash(source_rows: pd.Series | np.ndarray, source_s
     return values
 
 
-def _derived_chunk(raw: pd.DataFrame, source_rows: np.ndarray) -> tuple[pd.DataFrame, dict[str, int]]:
+def _derived_chunk(
+    raw: pd.DataFrame, source_rows: np.ndarray, *, retain_account_identifiers: bool = False
+) -> tuple[pd.DataFrame, dict[str, int]]:
     timestamps = pd.to_datetime(raw["timestamp"], format="%Y/%m/%d %H:%M", errors="coerce")
     labels = pd.to_numeric(raw[TARGET_COLUMN], errors="coerce")
     received = pd.to_numeric(raw["amount_received"], errors="coerce")
     paid = pd.to_numeric(raw["amount_paid"], errors="coerce")
     if timestamps.isna().any():
-        raise ValueError("Stage 21 found an invalid timestamp after the clean Stage 20 receipt.")
+        raise ValueError("The IBM AML baseline found an invalid timestamp after the clean feasibility receipt.")
     if not labels.isin([0, 1]).all():
-        raise ValueError("Stage 21 found a non-binary label after the clean Stage 20 receipt.")
+        raise ValueError("The IBM AML baseline found a non-binary label after the clean feasibility receipt.")
     if received.isna().any() or paid.isna().any() or (received < 0).any() or (paid < 0).any():
-        raise ValueError("Stage 21 requires finite, non-negative received and paid amounts.")
+        raise ValueError("The IBM AML baseline requires finite, non-negative received and paid amounts.")
 
     primary = timestamps < PRIMARY_PERIOD_END_EXCLUSIVE
     selected = raw.loc[primary]
@@ -157,36 +160,42 @@ def _derived_chunk(raw: pd.DataFrame, source_rows: np.ndarray) -> tuple[pd.DataF
     hash_a = pd.util.hash_pandas_object(text, index=False, hash_key=FINGERPRINT_KEY_A).to_numpy(dtype=np.uint64)
     hash_b = pd.util.hash_pandas_object(text, index=False, hash_key=FINGERPRINT_KEY_B).to_numpy(dtype=np.uint64)
 
-    frame = pd.DataFrame(
-        {
-            SOURCE_ROW_COLUMN: selected_source_rows.astype(np.int64),
-            TIME_COLUMN: selected_timestamps.to_numpy(),
-            "from_bank": selected["from_bank"].astype("string").str.strip().to_numpy(),
-            "to_bank": selected["to_bank"].astype("string").str.strip().to_numpy(),
-            "receiving_currency": selected["receiving_currency"].astype("string").str.strip().to_numpy(),
-            CURRENCY_COLUMN: selected[CURRENCY_COLUMN].astype("string").str.strip().to_numpy(),
-            "payment_format": selected["payment_format"].astype("string").str.strip().to_numpy(),
-            AMOUNT_COLUMN: selected_paid.to_numpy(dtype=np.float64),
-            "log_amount_received": np.log1p(selected_received.to_numpy(dtype=np.float64)),
-            "log_amount_paid": np.log1p(selected_paid.to_numpy(dtype=np.float64)),
-            "event_hour": selected_timestamps.dt.hour.to_numpy(dtype=np.int8),
-            "event_day_of_week": selected_timestamps.dt.dayofweek.to_numpy(dtype=np.int8),
-            "same_bank": selected["from_bank"]
+    values = {
+        SOURCE_ROW_COLUMN: selected_source_rows.astype(np.int64),
+        TIME_COLUMN: selected_timestamps.to_numpy(),
+        "from_bank": selected["from_bank"].astype("string").str.strip().to_numpy(),
+        "to_bank": selected["to_bank"].astype("string").str.strip().to_numpy(),
+        "receiving_currency": selected["receiving_currency"].astype("string").str.strip().to_numpy(),
+        CURRENCY_COLUMN: selected[CURRENCY_COLUMN].astype("string").str.strip().to_numpy(),
+        "payment_format": selected["payment_format"].astype("string").str.strip().to_numpy(),
+        AMOUNT_COLUMN: selected_paid.to_numpy(dtype=np.float64),
+        "log_amount_received": np.log1p(selected_received.to_numpy(dtype=np.float64)),
+        "log_amount_paid": np.log1p(selected_paid.to_numpy(dtype=np.float64)),
+        "event_hour": selected_timestamps.dt.hour.to_numpy(dtype=np.int8),
+        "event_day_of_week": selected_timestamps.dt.dayofweek.to_numpy(dtype=np.int8),
+        "same_bank": selected["from_bank"]
             .astype("string")
             .str.strip()
             .eq(selected["to_bank"].astype("string").str.strip())
             .to_numpy(dtype=np.int8),
-            "same_currency": selected["receiving_currency"]
+        "same_currency": selected["receiving_currency"]
             .astype("string")
             .str.strip()
             .eq(selected[CURRENCY_COLUMN].astype("string").str.strip())
             .to_numpy(dtype=np.int8),
-            "equal_amount": selected_received.eq(selected_paid).to_numpy(dtype=np.int8),
-            TARGET_COLUMN: labels.loc[primary].to_numpy(dtype=np.int8),
-            "_row_hash_a": hash_a,
-            "_row_hash_b": hash_b,
-        }
-    )
+        "equal_amount": selected_received.eq(selected_paid).to_numpy(dtype=np.int8),
+        TARGET_COLUMN: labels.loc[primary].to_numpy(dtype=np.int8),
+        "_row_hash_a": hash_a,
+        "_row_hash_b": hash_b,
+    }
+    if retain_account_identifiers:
+        values.update(
+            {
+                "from_account": selected["from_account"].astype("string").str.strip().to_numpy(),
+                "to_account": selected["to_account"].astype("string").str.strip().to_numpy(),
+            }
+        )
+    frame = pd.DataFrame(values)
     return frame, {"primary_rows": int(primary.sum()), "primary_positives": int(labels.loc[primary].sum())}
 
 
@@ -196,12 +205,13 @@ def prepare_modeling_population(
     source_sha256: str,
     chunk_rows: int = DEFAULT_CHUNK_ROWS,
     row_limit: int | None = None,
+    retain_account_identifiers: bool = False,
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
-    """Load the fixed primary period in chunks and return no account identifiers."""
+    """Load the fixed primary period, optionally retaining private keys temporarily."""
 
     source_sha256 = source_sha256.upper()
     if source_sha256 != EXPECTED_SHA256:
-        raise ValueError("The Stage 21 source checksum does not match the Stage 20 candidate receipt.")
+        raise ValueError("The IBM AML baseline checksum does not match the feasibility-study candidate receipt.")
     chunks, structural = iter_valid_chunks(path, chunk_rows=chunk_rows, row_limit=row_limit)
     prepared: list[pd.DataFrame] = []
     source_offset = 0
@@ -209,15 +219,17 @@ def prepare_modeling_population(
     primary_positives = 0
     for raw in chunks:
         source_rows = np.arange(source_offset + 1, source_offset + len(raw) + 1, dtype=np.int64)
-        derived, counts = _derived_chunk(raw, source_rows)
+        derived, counts = _derived_chunk(
+            raw, source_rows, retain_account_identifiers=retain_account_identifiers
+        )
         prepared.append(derived)
         source_offset += len(raw)
         primary_rows += counts["primary_rows"]
         primary_positives += counts["primary_positives"]
     if not prepared:
-        raise ValueError("Stage 21 found no rows in the fixed primary period.")
+        raise ValueError("The IBM AML baseline found no rows in the fixed primary period.")
     if structural["malformed_structure_rows"]:
-        raise ValueError("Stage 21 refuses to continue with malformed source rows.")
+        raise ValueError("The IBM AML baseline refuses to continue with malformed source rows.")
 
     population = pd.concat(prepared, ignore_index=True)
     duplicate_mask = population.duplicated(["_row_hash_a", "_row_hash_b"], keep="first")
@@ -230,13 +242,16 @@ def prepare_modeling_population(
     population = population.sort_values([TIME_COLUMN, SOURCE_ROW_COLUMN], kind="mergesort").reset_index(drop=True)
     for column in CATEGORICAL_FEATURES:
         population[column] = population[column].astype("category")
+    if retain_account_identifiers:
+        for column in ACCOUNT_COLUMNS:
+            population[column] = population[column].astype("category")
 
     full_data = row_limit is None
     if full_data:
         observed = (int(structural["physical_data_rows_seen"]), primary_rows, primary_positives)
         expected = (EXPECTED_FULL_ROWS, EXPECTED_PRIMARY_ROWS, EXPECTED_PRIMARY_POSITIVES)
         if observed != expected:
-            raise ValueError(f"Stage 21 population receipt mismatch. Expected {expected}, observed {observed}.")
+            raise ValueError(f"IBM AML baseline population receipt mismatch. Expected {expected}, observed {observed}.")
     receipt = {
         **structural,
         "source_sha256": source_sha256,
@@ -247,7 +262,10 @@ def prepare_modeling_population(
         "duplicate_positives_removed": duplicate_positives_removed,
         "modeling_rows": int(len(population)),
         "modeling_positives": int(population[TARGET_COLUMN].sum()),
-        "account_identifiers_retained": False,
+        "account_identifiers_retained": bool(retain_account_identifiers),
+        "account_identifier_purpose": (
+            "temporary_point_in_time_feature_construction" if retain_account_identifiers else "not_retained"
+        ),
         "raw_tail_rows_retained": False,
     }
     return population, receipt
@@ -270,9 +288,9 @@ def make_development_split(
     required = set(FEATURE_COLUMNS + [TARGET_COLUMN, ID_COLUMN, TIME_COLUMN, AMOUNT_COLUMN, CURRENCY_COLUMN])
     missing = sorted(required.difference(population.columns))
     if missing:
-        raise ValueError(f"The Stage 21 population is missing required fields: {missing}")
+        raise ValueError(f"The IBM AML baseline population is missing required fields: {missing}")
     if population[TARGET_COLUMN].nunique() != 2:
-        raise ValueError("The Stage 21 population requires both classes.")
+        raise ValueError("The IBM AML baseline population requires both classes.")
     if int(population[TARGET_COLUMN].sum()) < 7:
         raise ValueError("At least seven positive rows are required to stratify train, validation and test safely.")
     positions = np.arange(len(population), dtype=np.int64)
@@ -291,11 +309,12 @@ def make_development_split(
     assignments[validation_positions] = 1
     assignments[test_positions] = 2
     if (assignments == 255).any():
-        raise RuntimeError("Stage 21 did not assign every row exactly once.")
+        raise RuntimeError("The IBM AML baseline did not assign every row exactly once.")
 
     train = population.iloc[np.sort(train_positions)].copy()
     validation = population.iloc[np.sort(validation_positions)].copy()
-    for column in CATEGORICAL_FEATURES:
+    category_columns = [*CATEGORICAL_FEATURES, *[column for column in ACCOUNT_COLUMNS if column in population]]
+    for column in category_columns:
         train[column] = train[column].cat.remove_unused_categories()
         validation[column] = validation[column].cat.remove_unused_categories()
     if train[TARGET_COLUMN].nunique() != 2 or validation[TARGET_COLUMN].nunique() != 2:
@@ -316,15 +335,25 @@ def make_development_split(
 
 
 # %% Fixed LightGBM pipeline
-def build_baseline_pipeline(class_weight: float, *, random_state: int = DEFAULT_RANDOM_STATE) -> Pipeline:
+def build_lightgbm_pipeline(
+    class_weight: float,
+    *,
+    numeric_features: Sequence[str],
+    categorical_features: Sequence[str],
+    random_state: int = DEFAULT_RANDOM_STATE,
+) -> Pipeline:
+    """Build the fixed IBM LightGBM around an explicitly supplied feature contract."""
+
     if not np.isfinite(class_weight) or class_weight <= 0:
         raise ValueError("The positive class weight must be finite and greater than zero.")
-    overlap = set(FEATURE_COLUMNS).intersection(PROHIBITED_MODEL_FIELDS)
+    numeric_features = list(numeric_features)
+    categorical_features = list(categorical_features)
+    overlap = set(numeric_features + categorical_features).intersection(PROHIBITED_MODEL_FIELDS)
     if overlap:
-        raise RuntimeError(f"Prohibited fields entered the Stage 21 feature contract: {sorted(overlap)}")
+        raise RuntimeError(f"Prohibited fields entered the IBM AML baseline feature contract: {sorted(overlap)}")
     preprocessing = ColumnTransformer(
         [
-            ("numeric", SimpleImputer(strategy="median"), NUMERIC_FEATURES),
+            ("numeric", SimpleImputer(strategy="median"), numeric_features),
             (
                 "categorical",
                 Pipeline(
@@ -333,7 +362,7 @@ def build_baseline_pipeline(class_weight: float, *, random_state: int = DEFAULT_
                         ("one_hot", OneHotEncoder(handle_unknown="ignore", sparse_output=True, dtype=np.float32)),
                     ]
                 ),
-                CATEGORICAL_FEATURES,
+                categorical_features,
             ),
         ],
         remainder="drop",
@@ -347,6 +376,15 @@ def build_baseline_pipeline(class_weight: float, *, random_state: int = DEFAULT_
         **LIGHTGBM_PARAMETERS,
     )
     return Pipeline([("preprocessing", preprocessing), ("model", model)])
+
+
+def build_baseline_pipeline(class_weight: float, *, random_state: int = DEFAULT_RANDOM_STATE) -> Pipeline:
+    return build_lightgbm_pipeline(
+        class_weight,
+        numeric_features=NUMERIC_FEATURES,
+        categorical_features=CATEGORICAL_FEATURES,
+        random_state=random_state,
+    )
 
 
 # %% Validation-only workload and stability evidence
@@ -512,16 +550,27 @@ def baseline_progression_decision(
 
 
 # %% Fit one model and evaluate validation only
-def fit_and_evaluate_baseline(pipeline: Pipeline, train: pd.DataFrame, validation: pd.DataFrame) -> ValidationResult:
-    """Fit on training and evaluate validation; this interface cannot receive a test frame."""
+def fit_and_evaluate_validation(
+    pipeline: Pipeline,
+    train: pd.DataFrame,
+    validation: pd.DataFrame,
+    *,
+    feature_columns: Sequence[str],
+) -> ValidationResult:
+    """Fit one declared feature contract and evaluate validation only."""
 
-    if set(FEATURE_COLUMNS).intersection(PROHIBITED_MODEL_FIELDS):
-        raise RuntimeError("The Stage 21 feature contract contains a prohibited field.")
+    feature_columns = list(feature_columns)
+    if set(feature_columns).intersection(PROHIBITED_MODEL_FIELDS):
+        raise RuntimeError("The IBM AML baseline feature contract contains a prohibited field.")
+    missing = sorted(set(feature_columns + [TARGET_COLUMN]).difference(train.columns))
+    missing += sorted(set(feature_columns + [TARGET_COLUMN]).difference(validation.columns))
+    if missing:
+        raise ValueError(f"The IBM AML comparison is missing model fields: {sorted(set(missing))}")
     fit_started = perf_counter()
-    pipeline.fit(train[FEATURE_COLUMNS], train[TARGET_COLUMN])
+    pipeline.fit(train[feature_columns], train[TARGET_COLUMN])
     training_seconds = perf_counter() - fit_started
     inference_started = perf_counter()
-    scores, _, score_type = predict_scores(pipeline, validation[FEATURE_COLUMNS])
+    scores, _, score_type = predict_scores(pipeline, validation[feature_columns])
     inference_seconds = perf_counter() - inference_started
     threshold, _ = best_f1_threshold(validation[TARGET_COLUMN], scores)
     threshold_metrics = classification_metrics(validation[TARGET_COLUMN], scores, threshold)
@@ -548,6 +597,17 @@ def fit_and_evaluate_baseline(pipeline: Pipeline, train: pd.DataFrame, validatio
         stability=stability,
         scores=scores,
         score_type=score_type,
+    )
+
+
+def fit_and_evaluate_baseline(pipeline: Pipeline, train: pd.DataFrame, validation: pd.DataFrame) -> ValidationResult:
+    """Fit the transaction-only baseline; this interface cannot receive a test frame."""
+
+    return fit_and_evaluate_validation(
+        pipeline,
+        train,
+        validation,
+        feature_columns=FEATURE_COLUMNS,
     )
 
 

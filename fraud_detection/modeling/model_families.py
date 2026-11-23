@@ -25,9 +25,9 @@ from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
 
 from fraud_detection.common.modeling import CATEGORICAL_FEATURES
 from fraud_detection.modeling.oversampling import MODEL_NUMERIC_FEATURES
+from fraud_detection.serving.contract import FROZEN_FULL_SPLIT_HASH
 
 DEFAULT_RANDOM_STATE: Final = 42
-FROZEN_FULL_SPLIT_HASH: Final = "e8f58ca7f8c713df27f977c2661f296ea57a118678daebabd79bc4a39c3e9242"
 ALLOWED_STAGE_10_STRATEGIES: Final = (
     "class_weight_reference",
     "undersample_5_to_1",

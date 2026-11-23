@@ -4,6 +4,7 @@
 /gold_financial_fraud_detection_table.csv
 /financial_fraud_detection_dataset.csv
 /mlruns/
+/tools/
 /mlartifacts/
 /mlflow_tracking.db
 /mlflow_tracking.db-shm
@@ -15,6 +16,9 @@
 /data/inbox/*.csv
 /data/inbox/*.failed
 /data/fraud_pipeline.db*
+# Local Codex watermark-removal tooling
+/.agents/skills/remove-ai-marks/
+/tools/watermarks-remover/
 __pycache__/
 *.pyc
 # Local receipt preventing repeated canonical test evaluation

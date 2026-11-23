@@ -4,6 +4,8 @@
 
 The audit question and decision rules were fixed on 13 October 2026. The chunked aggregate runner and automated safeguards are implemented, and the corrected complete-file audit is finished. IBM HI-Small passed the technical conditions and is retained as a second-dataset candidate. It has not replaced the current dataset, and no IBM model has been trained.
 
+The historical MLflow experiment and tags retain their original stage-numbered names because the completed runs predate the repository reorganisation. They remain unchanged for evidence traceability; the runner and documentation now belong to the separate IBM AML supporting-study track.
+
 ## Dataset under consideration
 
 | Item | Recorded value |
@@ -36,7 +38,7 @@ The audit is read-only and descriptive. It may calculate aggregate values from t
 - load the laundering-pattern file as a predictor;
 - infer that synthetic labels represent real institutional detection performance.
 
-The current Stage 14 test result and registered research model remain historical evidence for the existing dataset. A later IBM experiment, if approved, starts with new lineage, splits and model evidence.
+The completed main-workflow test result and registered research model remain historical evidence for the existing dataset. A later IBM experiment, if approved, starts with new lineage, splits and model evidence.
 
 ## Schema handling fixed before inspection
 
@@ -143,13 +145,13 @@ The implementation will produce aggregate JSON/CSV summaries and a readable Mark
 
 Implementation files:
 
-- `stages/20_ibm_aml_dataset_feasibility_audit.py`: cell-runnable smoke/full workflow and MLflow logging;
+- `studies/ibm_aml/dataset_feasibility_audit.py`: cell-runnable smoke/full workflow and MLflow logging;
 - `fraud_detection/datasets/ibm_aml_feasibility.py`: strict header handling, chunked aggregates, past-only history coverage and decision rules;
 - `tests/test_ibm_aml_dataset_feasibility.py`: synthetic schema, history, quality, privacy and decision safeguards.
 
 ## Automated verification
 
-Eight focused Stage 20 tests passed. They verify positional handling of the duplicate `Account` headers, explicit malformed-row accounting, rejection of an unexpected header, exclusion of equal-time events from history, correct past-only coverage when source rows are out of order, visibility of invalid values and a laundering-only tail, aggregate-only outputs, smoke-decision isolation, and the distinction between technical feasibility and dataset replacement.
+Eight focused feasibility tests passed. They verify positional handling of the duplicate `Account` headers, explicit malformed-row accounting, rejection of an unexpected header, exclusion of equal-time events from history, correct past-only coverage when source rows are out of order, visibility of invalid values and a laundering-only tail, aggregate-only outputs, smoke-decision isolation, and the distinction between technical feasibility and dataset replacement.
 
 The complete repository suite also passed after the correction: 131 tests and 20 subtests. Two existing dependency deprecation warnings were reported; neither caused a failure.
 
@@ -160,7 +162,7 @@ The complete repository suite also passed after the correction: 131 tests and 20
 The smoke audit was run with:
 
 ```powershell
-.\masters_thesis\Scripts\python.exe ".\Code snippets\stages\20_ibm_aml_dataset_feasibility_audit.py" --mode smoke
+.\masters_thesis\Scripts\python.exe ".\Code snippets\studies\ibm_aml\dataset_feasibility_audit.py" --mode smoke
 ```
 
 | Item | Smoke result |

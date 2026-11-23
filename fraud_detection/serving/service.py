@@ -22,9 +22,6 @@ from feast import FeatureStore
 from feast.protos.feast.serving.ServingService_pb2 import PRESENT, NOT_FOUND
 from feast.repo_config import RepoConfig
 
-from fraud_detection.evaluation.final_test import FROZEN_THRESHOLD
-from fraud_detection.modeling.model_families import FROZEN_FULL_SPLIT_HASH
-from fraud_detection.modeling.oversampling import FEATURE_SET_NAME, MODEL_FEATURES
 from fraud_detection.common.io import save_json_atomically, sha256_file
 from fraud_detection.features.sender_location_store import (
     FEATURE_SERVICE_NAME,
@@ -38,9 +35,15 @@ from fraud_detection.features.sender_location_store import (
     close_local_online_store,
     compose_sender_location_key,
 )
+from fraud_detection.serving.contract import (
+    CONTRACT_VERSION,
+    FEATURE_SET_NAME,
+    FINAL_RUN_ID,
+    FROZEN_FULL_SPLIT_HASH,
+    FROZEN_THRESHOLD,
+    MODEL_FEATURES,
+)
 
-FINAL_RUN_ID = "37b41018f28646598344fbcfe4ea4db6"
-CONTRACT_VERSION = "research_serving_v1"
 PROJECT = "financial_fraud_detection"
 STATE_SPECS = (
     ("sender", SENDER_COLUMN, SENDER_COUNT_FEATURE, SENDER_VIEW_NAME),

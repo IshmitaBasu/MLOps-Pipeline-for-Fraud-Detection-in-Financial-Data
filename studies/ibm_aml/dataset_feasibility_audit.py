@@ -1,4 +1,4 @@
-"""Stage 20: chunked, read-only feasibility audit of IBM AML HI-Small."""
+"""Chunked, read-only feasibility audit for the IBM AML supporting study."""
 
 # %% Imports and immutable local source
 from __future__ import annotations
@@ -12,7 +12,7 @@ import mlflow
 # %% Repository bootstrap for direct script and VS Code cell execution
 import sys
 
-_REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+_REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 if str(_REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPOSITORY_ROOT))
 
@@ -26,6 +26,7 @@ from fraud_detection.datasets.ibm_aml_feasibility import (
 )
 from fraud_detection.common.io import sha256_file
 
+# Retained so completed MLflow evidence remains under its original experiment.
 EXPERIMENT = "financial-fraud-stage-20-ibm-aml-feasibility"
 DEFAULT_DATA_PATH = PROJECT_DIR / "data_candidates" / "ibm_aml" / "HI-Small_Trans.csv"
 
@@ -44,7 +45,7 @@ def main() -> None:
     args = parse_args()
     evidence_scope = "smoke_test" if args.mode == "smoke" else "full_file"
     row_limit = SMOKE_ROWS if args.mode == "smoke" else None
-    print(f"Running Stage 20 IBM AML {args.mode} feasibility audit.", flush=True)
+    print(f"Running the IBM AML {args.mode} feasibility study.", flush=True)
     print("Calculating and verifying the local candidate-file checksum.", flush=True)
     source_sha256 = sha256_file(args.data_path).upper()
     if source_sha256 != EXPECTED_SHA256:
@@ -57,6 +58,7 @@ def main() -> None:
         mlflow.set_tags(
             {
                 "stage": "20_ibm_aml_dataset_feasibility",
+                "study_track": "ibm_aml_alternative_dataset",
                 "evidence_scope": evidence_scope,
                 "read_only_data_audit": "true",
                 "model_trained": "false",
@@ -101,10 +103,10 @@ def main() -> None:
             }
         )
         for name in (
-            "stages/20_ibm_aml_dataset_feasibility_audit.py",
+            "studies/ibm_aml/dataset_feasibility_audit.py",
             "fraud_detection/datasets/ibm_aml_feasibility.py",
             "requirements.txt",
-            "docs/experiments/20_ibm_aml_dataset_feasibility_audit.md",
+            "studies/ibm_aml/dataset_feasibility.md",
         ):
             mlflow.log_artifact(str(PROJECT_DIR / name), artifact_path="source_snapshot")
 
@@ -121,7 +123,7 @@ def main() -> None:
             f"pair={summary['history']['pair_prior_history_coverage']:.2%}.",
             flush=True,
         )
-        print(f"Stage 20 run: {active.info.run_id}", flush=True)
+        print(f"IBM AML feasibility-study run: {active.info.run_id}", flush=True)
         print(f"Tracking URI: {tracking_uri}\nExperiment: {EXPERIMENT}", flush=True)
         print(f"Decision: {summary['decision']['outcome']}.", flush=True)
         print("No model was trained and the existing dataset pipeline was not changed.", flush=True)

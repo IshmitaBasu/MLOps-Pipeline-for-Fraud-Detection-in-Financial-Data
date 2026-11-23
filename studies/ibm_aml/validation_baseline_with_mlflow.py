@@ -1,4 +1,4 @@
-"""Stage 21: one fixed validation-only LightGBM baseline on IBM AML HI-Small."""
+"""Run one fixed validation-only LightGBM baseline for the IBM AML study."""
 
 # %% Imports and immutable local source
 from __future__ import annotations
@@ -15,7 +15,7 @@ from mlflow.models import infer_signature
 # %% Repository bootstrap for direct script and VS Code cell execution
 import sys
 
-_REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+_REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 if str(_REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPOSITORY_ROOT))
 
@@ -44,6 +44,7 @@ from fraud_detection.datasets.ibm_aml_baseline import (
 from fraud_detection.common.io import sha256_file
 from fraud_detection.evaluation.validation import positive_class_weight
 
+# Retained so completed MLflow evidence remains under its original experiment.
 EXPERIMENT = "financial-fraud-stage-21-ibm-aml-baseline"
 DEFAULT_DATA_PATH = PROJECT_DIR / "data_candidates" / "ibm_aml" / "HI-Small_Trans.csv"
 
@@ -99,12 +100,12 @@ def main() -> None:
     smoke = args.mode == "smoke"
     evidence_scope = "smoke_test" if smoke else "full_validation"
     row_limit = SMOKE_ROWS if smoke else None
-    print(f"Running the Stage 21 IBM AML {args.mode} validation-only baseline.", flush=True)
+    print(f"Running the IBM AML {args.mode} validation-only baseline study.", flush=True)
     print("Verifying the candidate file and preparing the fixed primary period.", flush=True)
     source_sha256 = sha256_file(args.data_path).upper()
     if source_sha256 != EXPECTED_SHA256:
         raise ValueError(
-            "The IBM AML file does not match the Stage 20 source receipt. "
+            "The IBM AML file does not match the feasibility-study source receipt. "
             f"Expected {EXPECTED_SHA256}, observed {source_sha256}."
         )
 
@@ -113,6 +114,7 @@ def main() -> None:
         mlflow.set_tags(
             {
                 "stage": "21_ibm_aml_small_baseline",
+                "study_track": "ibm_aml_alternative_dataset",
                 "evidence_scope": evidence_scope,
                 "target_semantics": "synthetic_money_laundering",
                 "validation_only": "true",
@@ -199,7 +201,7 @@ def main() -> None:
             "library_versions.json",
         )
 
-        with TemporaryDirectory(prefix="ibm_aml_stage_21_") as temporary:
+        with TemporaryDirectory(prefix="ibm_aml_validation_baseline_") as temporary:
             artifact_dir = Path(temporary)
             save_validation_figures(
                 split.validation[TARGET_COLUMN],
@@ -223,11 +225,11 @@ def main() -> None:
             )
 
         for name in (
-            "stages/21_ibm_aml_baseline_with_mlflow.py",
+            "studies/ibm_aml/validation_baseline_with_mlflow.py",
             "fraud_detection/datasets/ibm_aml_baseline.py",
             "requirements.txt",
-            "docs/experiments/20_ibm_aml_dataset_feasibility_audit.md",
-            "docs/experiments/21_ibm_aml_baseline_plan.md",
+            "studies/ibm_aml/dataset_feasibility.md",
+            "studies/ibm_aml/validation_baseline.md",
         ):
             mlflow.log_artifact(str(PROJECT_DIR / name), artifact_path="source_snapshot")
 
@@ -239,7 +241,7 @@ def main() -> None:
             f"top-1% recall={top_one.recall:.2%}.",
             flush=True,
         )
-        print(f"Stage 21 run: {active.info.run_id}", flush=True)
+        print(f"IBM AML validation-baseline run: {active.info.run_id}", flush=True)
         print(f"Tracking URI: {tracking_uri}\nExperiment: {EXPERIMENT}", flush=True)
         print(f"Decision: {decision['outcome']}.", flush=True)
         print("The held-out test split was not evaluated and the existing fraud pipeline was not changed.", flush=True)

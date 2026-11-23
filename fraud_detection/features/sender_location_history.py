@@ -16,6 +16,7 @@ from fraud_detection.diagnostics.predictive_quality import (
     TRAIN_CODE,
     VALIDATION_CODE,
 )
+from fraud_detection.features.point_in_time_history import strictly_earlier_training_count
 
 SENDER_COLUMN: Final = "sender_account"
 LOCATION_COLUMN: Final = "location"
@@ -105,15 +106,15 @@ def build_development_frames(
 
 # %% Point-in-time history construction
 def _strictly_earlier_training_count(ordered: pd.DataFrame, entity_columns: Sequence[str]) -> pd.Series:
-    """Count earlier training events without using validation or equal-time rows."""
-    entity_columns = list(entity_columns)
-    entity_cumulative = ordered.groupby(entity_columns, dropna=False, observed=True, sort=False)[
-        "_is_training_event"
-    ].cumsum()
-    same_time_cumulative = ordered.groupby([*entity_columns, TIME_COLUMN], dropna=False, observed=True, sort=False)[
-        "_is_training_event"
-    ].cumsum()
-    return entity_cumulative - same_time_cumulative
+    """Compatibility wrapper for existing original-dataset consumers."""
+
+    return strictly_earlier_training_count(
+        ordered,
+        entity_columns,
+        time_column=TIME_COLUMN,
+        training_indicator="_is_training_event",
+        tie_breaker_columns=[ID_COLUMN],
+    )
 
 
 def add_sender_location_history_features(
@@ -139,10 +140,20 @@ def add_sender_location_history_features(
 
     ordered = development_data[[ID_COLUMN, TIME_COLUMN, SENDER_COLUMN, LOCATION_COLUMN]].copy()
     ordered["_is_training_event"] = (np.asarray(development_partition) == TRAIN_CODE).astype("int8")
-    ordered = ordered.sort_values([TIME_COLUMN, ID_COLUMN], kind="mergesort", na_position="first")
-
-    sender_prior = _strictly_earlier_training_count(ordered, [SENDER_COLUMN])
-    sender_location_prior = _strictly_earlier_training_count(ordered, [SENDER_COLUMN, LOCATION_COLUMN])
+    sender_prior = strictly_earlier_training_count(
+        ordered,
+        [SENDER_COLUMN],
+        time_column=TIME_COLUMN,
+        training_indicator="_is_training_event",
+        tie_breaker_columns=[ID_COLUMN],
+    )
+    sender_location_prior = strictly_earlier_training_count(
+        ordered,
+        [SENDER_COLUMN, LOCATION_COLUMN],
+        time_column=TIME_COLUMN,
+        training_indicator="_is_training_event",
+        tie_breaker_columns=[ID_COLUMN],
+    )
 
     features = pd.DataFrame(index=ordered.index)
     features[HISTORY_FEATURES[0]] = sender_prior.astype("int32")

@@ -1,0 +1,16 @@
+# Deny by default: the API image receives only its runtime code and dependency recipe.
+**
+
+!Dockerfile
+!.dockerignore
+!requirements-serving.txt
+
+!fraud_detection/
+!fraud_detection/**
+
+!stages/
+!stages/15_research_prediction_api.py
+
+# Exclude local Python caches even inside the allowed source tree.
+**/__pycache__/
+**/*.py[cod]

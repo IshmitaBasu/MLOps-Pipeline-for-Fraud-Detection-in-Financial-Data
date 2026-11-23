@@ -1,10 +1,12 @@
-# IBM AML small-baseline plan
+# IBM AML validation-baseline plan and results
 
 ## Current position
 
-The Stage 20 full audit accepted IBM HI-Small as a technically feasible second-dataset candidate. It did not approve replacement of the existing fraud dataset. Stage 21 asks a deliberately narrower question: does this AML dataset contain enough transaction-level predictive signal to justify any further implementation work? The validation-only runner, safeguards, smoke check and corrected full validation run are complete. The fixed outcome is `discuss_limited_signal`; the IBM test partition remains untouched.
+The full feasibility audit accepted IBM HI-Small as a technically feasible second-dataset candidate. It did not approve replacement of the existing fraud dataset. The validation baseline asks a deliberately narrower question: does this AML dataset contain enough transaction-level predictive signal to justify any further implementation work? The runner, safeguards, smoke check and corrected full validation run are complete. The fixed outcome is `discuss_limited_signal`; the IBM test partition remains untouched.
 
-This document fixes the baseline protocol before model results are available. Stage 21 will not tune hyperparameters, compare many model families, add behavioural history, change Feast, register a model or modify the existing API.
+This document records the protocol that was fixed before model results were available. The baseline does not tune hyperparameters, compare many model families, add behavioural history, change Feast, register a model or modify the existing API.
+
+The historical MLflow experiment and tags retain their original stage-numbered names because those completed runs predate the repository reorganisation. The names are kept only for evidence traceability; the IBM AML work now belongs to the separate `studies/ibm_aml/` track rather than the main numbered workflow.
 
 ## Baseline question
 
@@ -16,15 +18,15 @@ The result will describe synthetic money-laundering detection. It must not be pr
 
 | Rule | Fixed handling |
 | --- | --- |
-| Source | Checksum-verified `HI-Small_Trans.csv` used in Stage 20 |
+| Source | Checksum-verified `HI-Small_Trans.csv` used in the feasibility study |
 | Included period | Timestamps before `2022-09-11 00:00:00` |
 | Excluded period | All 1,108 later rows; this tail contains 655 laundering labels and could become an artificial shortcut |
-| Invalid rows | Reject execution if the Stage 20 structure, timestamp or binary-label guarantees no longer hold |
+| Invalid rows | Reject execution if the feasibility-study structure, timestamp or binary-label guarantees no longer hold |
 | Exact duplicates | Retain the first physical occurrence and record every removed duplicate |
 | Row order | Sort deterministically by event timestamp and original source-row number before creating the modelling handoff |
 | Transaction identity | Hash of the verified source checksum and original source-row number; never derived from the label |
 
-The Stage 20 audit found 5,077,237 rows and 4,522 laundering labels inside the primary period. Stage 21 must reproduce these pre-deduplication counts before continuing, then separately record the exact rows and labels remaining after duplicate handling.
+The feasibility audit found 5,077,237 rows and 4,522 laundering labels inside the primary period. The baseline must reproduce these pre-deduplication counts before continuing, then separately record the exact rows and labels remaining after duplicate handling.
 
 ## Frozen split
 
@@ -36,7 +38,7 @@ A stratified random split with random seed `42` will be assigned after the popul
 
 The exact assignment and its SHA-256 receipt must be saved. Smoke mode may use a smaller stratified sample only to verify software. It cannot select a model or produce thesis evidence.
 
-The test partition must remain unmaterialised during baseline development. Stage 21 stops after validation reporting. A later one-time test evaluation requires an explicit progression decision based only on the frozen validation result.
+The test partition must remain unmaterialised during baseline development. The baseline stops after validation reporting. A later one-time test evaluation requires an explicit progression decision based only on the frozen validation result.
 
 ## Predictors
 
@@ -109,9 +111,9 @@ These are feasibility gates, not claims of production readiness. Passing them do
 
 ## Implementation
 
-Stage 21 adds:
+The IBM AML baseline study adds:
 
-- `stages/21_ibm_aml_baseline_with_mlflow.py`, a cell-runnable entry point with `# %%` cells and `smoke`/`full` modes;
+- `studies/ibm_aml/validation_baseline_with_mlflow.py`, a cell-runnable entry point with `# %%` cells and `smoke`/`full` modes;
 - `fraud_detection/datasets/ibm_aml_baseline.py`, containing source preparation, split, feature, model, metric, stability and decision functions;
 - `tests/test_ibm_aml_baseline.py`, covering the time boundary, duplicate handling, deterministic identity, split isolation, rare-class rejection, train-only class weighting, prohibited fields, currency separation, smoke ineligibility and fixed decisions;
 - aggregate MLflow summaries, workload and stability tables, figures, feature importance and a full-run validation model artifact without registration.
@@ -120,7 +122,7 @@ The raw IBM file, split-level rows, account identifiers and prediction-level out
 
 ## Automated verification
 
-Ten focused Stage 21 tests pass. They cover the primary-period boundary, duplicate removal, account-ID exclusion, chronological preparation, deterministic transaction identity, reproducible 70/15/15 assignment, the absence of a test-frame return path, minimum rare-class support, training-only class weighting, prohibited predictors, currency-separated amount reporting, every fixed progression outcome, and fitted-model save/load prediction parity using the pinned serialization format.
+Ten focused IBM AML baseline tests pass. They cover the primary-period boundary, duplicate removal, account-ID exclusion, chronological preparation, deterministic transaction identity, reproducible 70/15/15 assignment, the absence of a test-frame return path, minimum rare-class support, training-only class weighting, prohibited predictors, currency-separated amount reporting, every fixed progression outcome, and fitted-model save/load prediction parity using the pinned serialization format.
 
 The complete repository suite also passes: 141 tests and 20 subtests. Two existing dependency deprecation warnings remain; neither caused a failure.
 
@@ -129,13 +131,13 @@ The complete repository suite also passes: 141 tests and 20 subtests. Two existi
 From the thesis directory, the smoke workflow is:
 
 ```powershell
-.\masters_thesis\Scripts\python.exe ".\Code snippets\stages\21_ibm_aml_baseline_with_mlflow.py" --mode smoke
+.\masters_thesis\Scripts\python.exe ".\Code snippets\studies\ibm_aml\validation_baseline_with_mlflow.py" --mode smoke
 ```
 
 The full validation workflow is:
 
 ```powershell
-.\masters_thesis\Scripts\python.exe ".\Code snippets\stages\21_ibm_aml_baseline_with_mlflow.py" --mode full
+.\masters_thesis\Scripts\python.exe ".\Code snippets\studies\ibm_aml\validation_baseline_with_mlflow.py" --mode full
 ```
 
 ## Smoke result
@@ -146,7 +148,7 @@ The corrected smoke run used 350,000 training rows, 75,000 validation rows and 7
 
 ## First full-run attempt and logging correction
 
-The first full attempt fitted and evaluated the fixed model on 3,554,059 training rows and 761,584 validation rows. The 761,585-row test partition remained unmaterialised and unevaluated. Aggregate evidence was written to MLflow run `c1251808dace4b65b15910ec99d9a272` before model-artifact saving failed. MLflow therefore marked the run as failed, so it is retained as diagnostic evidence rather than the final Stage 21 run.
+The first full attempt fitted and evaluated the fixed model on 3,554,059 training rows and 761,584 validation rows. The 761,585-row test partition remained unmaterialised and unevaluated. Aggregate evidence was written to MLflow run `c1251808dace4b65b15910ec99d9a272` before model-artifact saving failed. MLflow therefore marked the run as failed, so it is retained as diagnostic evidence rather than the final baseline run.
 
 The recovered validation values were Average Precision `0.006142`, `6.90x` lift over prevalence, ROC-AUC `0.853245`, and `9.00%` recall within the top 1% of scores. All six stability groups passed, but top-1% recall did not reach the fixed 25% gate; the calculated outcome was `discuss_limited_signal`. A clean rerun was required and is recorded below.
 
@@ -221,4 +223,4 @@ The fitted validation model is stored as MLflow logged model `m-8b08d36dbeee461e
 
 ## Immediate next action
 
-Share the completed validation evidence before deciding whether any further IBM experiment is justified. Do not evaluate the IBM test partition, tune the model or modify the existing pipeline while that decision is open.
+The separately controlled [account-behaviour comparison](account_behaviour_comparison.md) is complete. The candidate improved validation Average Precision and top-1% recall, so the feature group is retained for research interpretation. The absolute result remains limited. Share the comparison while keeping the IBM test partition locked; do not tune the model or modify the existing pipeline.

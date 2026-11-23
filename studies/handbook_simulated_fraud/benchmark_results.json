@@ -1,0 +1,209 @@
+{
+  "source_sha256": "cc6c3615ac6971ff53717a5ac120c6112b897024c5dad2f3c4faa9fd16df3007",
+  "simulator": "Fraud Detection Handbook SimulatedDataset standard parameters",
+  "feature_contract": {
+    "features": [
+      "tx_amount",
+      "hour_of_day",
+      "day_of_week",
+      "customer_prior_tx_count",
+      "terminal_prior_tx_count",
+      "customer_bucket",
+      "terminal_bucket"
+    ],
+    "hash_buckets": 128,
+    "excluded": [
+      "TX_FRAUD_SCENARIO",
+      "TX_FRAUD",
+      "TRANSACTION_ID",
+      "TX_DATETIME"
+    ]
+  },
+  "population": {
+    "rows": 1754155,
+    "fraud_rows": 14681,
+    "prevalence": 0.008369271814634397
+  },
+  "split": {
+    "train_rows": 1227908,
+    "validation_rows": 263123,
+    "test_rows": 263124,
+    "strategy": "chronological_70_15_15"
+  },
+  "models": [
+    {
+      "model": "logistic_sgd",
+      "run_id": "3e672420d0d942f5b1c5adc0af62c889",
+      "training_seconds": 12.506324900023174,
+      "validation": {
+        "prevalence": 0.008950186794768986,
+        "average_precision": 0.16486116734051065,
+        "average_precision_lift": 18.41985772150199,
+        "roc_auc": 0.6234290059817429,
+        "threshold": 0.9418359733928247,
+        "precision_at_threshold": 0.5104166666666666,
+        "recall_at_threshold": 0.14564755838641189,
+        "f1_at_threshold": 0.22662702345556657,
+        "top_1pct_precision": 0.16913721018624098,
+        "top_1pct_recall": 0.18895966029723993
+      },
+      "test": {
+        "prevalence": 0.008855140542101823,
+        "average_precision": 0.1536471663324672,
+        "average_precision_lift": 17.351183259254977,
+        "roc_auc": 0.6355323858954205,
+        "threshold": 0.9418359733928247,
+        "precision_at_threshold": 0.28502415458937197,
+        "recall_at_threshold": 0.151931330472103,
+        "f1_at_threshold": 0.19820828667413215,
+        "top_1pct_precision": 0.15469403268719117,
+        "top_1pct_recall": 0.17467811158798283
+      }
+    },
+    {
+      "model": "random_forest_depth_12",
+      "run_id": "20986a869e7247a9862ceca72c965301",
+      "training_seconds": 145.38033740001265,
+      "validation": {
+        "prevalence": 0.008950186794768986,
+        "average_precision": 0.160794100485864,
+        "average_precision_lift": 17.96544632787346,
+        "roc_auc": 0.6277134392702894,
+        "threshold": 0.7706236890575634,
+        "precision_at_threshold": 0.4371957156767283,
+        "recall_at_threshold": 0.19065817409766456,
+        "f1_at_threshold": 0.26552335895919577,
+        "top_1pct_precision": 0.2215887495248955,
+        "top_1pct_recall": 0.2475583864118896
+      },
+      "test": {
+        "prevalence": 0.008855140542101823,
+        "average_precision": 0.15134115998867273,
+        "average_precision_lift": 17.09076883298692,
+        "roc_auc": 0.6256067867816412,
+        "threshold": 0.7706236890575634,
+        "precision_at_threshold": 0.44820065430752454,
+        "recall_at_threshold": 0.17639484978540773,
+        "f1_at_threshold": 0.25315676008623345,
+        "top_1pct_precision": 0.21360699353857848,
+        "top_1pct_recall": 0.24120171673819743
+      }
+    },
+    {
+      "model": "hist_gradient_boosting",
+      "run_id": "3f9c82edba2347cf84e1e60db31bc56b",
+      "training_seconds": 37.44423900003312,
+      "validation": {
+        "prevalence": 0.008950186794768986,
+        "average_precision": 0.23581333445844832,
+        "average_precision_lift": 26.3473087060341,
+        "roc_auc": 0.6852704571946748,
+        "threshold": 0.9981102489287891,
+        "precision_at_threshold": 1.0,
+        "recall_at_threshold": 0.2110403397027601,
+        "f1_at_threshold": 0.3485273492286115,
+        "top_1pct_precision": 0.20106423413150892,
+        "top_1pct_recall": 0.22462845010615712
+      },
+      "test": {
+        "prevalence": 0.008855140542101823,
+        "average_precision": 0.22415780442618174,
+        "average_precision_lift": 25.3138618591565,
+        "roc_auc": 0.6149481678614936,
+        "threshold": 0.9981102489287891,
+        "precision_at_threshold": 1.0,
+        "recall_at_threshold": 0.2072961373390558,
+        "f1_at_threshold": 0.34340561677923925,
+        "top_1pct_precision": 0.19004180919802358,
+        "top_1pct_recall": 0.2145922746781116
+      }
+    },
+    {
+      "model": "lightgbm",
+      "run_id": "9836e44a51c1422094dd7ddef7ec95f3",
+      "training_seconds": 44.809995500021614,
+      "validation": {
+        "prevalence": 0.008950186794768986,
+        "average_precision": 0.13430669012544394,
+        "average_precision_lift": 15.006020902707936,
+        "roc_auc": 0.6852940067737852,
+        "threshold": 0.9563047306083141,
+        "precision_at_threshold": 0.5124282982791587,
+        "recall_at_threshold": 0.22760084925690022,
+        "f1_at_threshold": 0.31520141134960306,
+        "top_1pct_precision": 0.21322690992018245,
+        "top_1pct_recall": 0.23821656050955414
+      },
+      "test": {
+        "prevalence": 0.008855140542101823,
+        "average_precision": 0.1257627351488794,
+        "average_precision_lift": 14.2022291516368,
+        "roc_auc": 0.6374931173375096,
+        "threshold": 0.9563047306083141,
+        "precision_at_threshold": 0.5264765784114053,
+        "recall_at_threshold": 0.22188841201716739,
+        "f1_at_threshold": 0.31219806763285024,
+        "top_1pct_precision": 0.20752565564424175,
+        "top_1pct_recall": 0.23433476394849787
+      }
+    },
+    {
+      "model": "xgboost",
+      "run_id": "a8c6a3972efe48279ca560523701befe",
+      "training_seconds": 66.01847960002488,
+      "validation": {
+        "prevalence": 0.008950186794768986,
+        "average_precision": 0.12997639355469554,
+        "average_precision_lift": 14.522198981440406,
+        "roc_auc": 0.6639382609891306,
+        "threshold": 0.1143881231546402,
+        "precision_at_threshold": 0.49767441860465117,
+        "recall_at_threshold": 0.22717622080679406,
+        "f1_at_threshold": 0.3119533527696793,
+        "top_1pct_precision": 0.2120866590649943,
+        "top_1pct_recall": 0.23694267515923567
+      },
+      "test": {
+        "prevalence": 0.008855140542101823,
+        "average_precision": 0.12615094428583043,
+        "average_precision_lift": 14.246069126293925,
+        "roc_auc": 0.6309992000000263,
+        "threshold": 0.1143881231546402,
+        "precision_at_threshold": 0.5133531157270029,
+        "recall_at_threshold": 0.22274678111587984,
+        "f1_at_threshold": 0.31068542352589046,
+        "top_1pct_precision": 0.2063854047890536,
+        "top_1pct_recall": 0.2330472103004292
+      }
+    },
+    {
+      "model": "catboost",
+      "run_id": "0c64371f9383491db5fbbfa7a2fd62d1",
+      "training_seconds": 143.08757039997727,
+      "validation": {
+        "prevalence": 0.008950186794768986,
+        "average_precision": 0.12800092396138787,
+        "average_precision_lift": 14.30148072844682,
+        "roc_auc": 0.6486998619657915,
+        "threshold": 0.9082091943116276,
+        "precision_at_threshold": 0.4798206278026906,
+        "recall_at_threshold": 0.22717622080679406,
+        "f1_at_threshold": 0.30835734870317005,
+        "top_1pct_precision": 0.2242493348536678,
+        "top_1pct_recall": 0.2505307855626327
+      },
+      "test": {
+        "prevalence": 0.008855140542101823,
+        "average_precision": 0.1269332733040587,
+        "average_precision_lift": 14.334416568608216,
+        "roc_auc": 0.6208189394941515,
+        "threshold": 0.9082091943116276,
+        "precision_at_threshold": 0.48625592417061614,
+        "recall_at_threshold": 0.22017167381974248,
+        "f1_at_threshold": 0.30310192023633675,
+        "top_1pct_precision": 0.21360699353857848,
+        "top_1pct_recall": 0.24120171673819743
+      }
+    }
+  ]
+}
