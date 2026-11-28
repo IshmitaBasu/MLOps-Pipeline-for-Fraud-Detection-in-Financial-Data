@@ -1,0 +1,179 @@
+{
+  "source_sha256": "cc6c3615ac6971ff53717a5ac120c6112b897024c5dad2f3c4faa9fd16df3007",
+  "feature_history_scope": "strictly earlier events in training-plus-validation development period only",
+  "test_split_evaluated": false,
+  "split": {
+    "train_rows": 1227908,
+    "validation_rows": 263123,
+    "test_rows_excluded": 263124
+  },
+  "candidates": [
+    {
+      "candidate": "baseline",
+      "run_id": "5ac3902ed9c9487284c97fe7f05e03c6",
+      "features": [
+        "tx_amount",
+        "hour_of_day",
+        "day_of_week",
+        "customer_prior_tx_count",
+        "terminal_prior_tx_count",
+        "customer_bucket",
+        "terminal_bucket"
+      ],
+      "training_seconds": 15.489505500008818,
+      "validation": {
+        "average_precision": 0.23581333445844832,
+        "roc_auc": 0.6852704571946748,
+        "threshold": 0.9981102489287891,
+        "precision": 1.0,
+        "recall": 0.2110403397027601,
+        "f1": 0.3485273492286115,
+        "accuracy": 0.9929386636668022,
+        "balanced_accuracy": 0.60552016985138,
+        "true_negatives": 260768,
+        "false_positives": 0,
+        "false_negatives": 1858,
+        "true_positives": 497,
+        "alert_rate": 0.0018888504615712043
+      }
+    },
+    {
+      "candidate": "calendar_context",
+      "run_id": "e7b2996d6fb244a5b25dc41b4cf7b37d",
+      "features": [
+        "tx_amount",
+        "hour_of_day",
+        "day_of_week",
+        "customer_prior_tx_count",
+        "terminal_prior_tx_count",
+        "is_weekend",
+        "is_night",
+        "customer_bucket",
+        "terminal_bucket"
+      ],
+      "training_seconds": 12.420406899997033,
+      "validation": {
+        "average_precision": 0.2357957456208007,
+        "roc_auc": 0.687128711460565,
+        "threshold": 0.9975337652226444,
+        "precision": 1.0,
+        "recall": 0.2110403397027601,
+        "f1": 0.3485273492286115,
+        "accuracy": 0.9929386636668022,
+        "balanced_accuracy": 0.60552016985138,
+        "true_negatives": 260768,
+        "false_positives": 0,
+        "false_negatives": 1858,
+        "true_positives": 497,
+        "alert_rate": 0.0018888504615712043
+      }
+    },
+    {
+      "candidate": "customer_spending_context",
+      "run_id": "1f8cf97f2060452c820616a92d778838",
+      "features": [
+        "tx_amount",
+        "hour_of_day",
+        "day_of_week",
+        "customer_prior_tx_count",
+        "terminal_prior_tx_count",
+        "customer_prior_tx_1d",
+        "customer_prior_avg_amount_1d",
+        "customer_prior_tx_7d",
+        "customer_prior_avg_amount_7d",
+        "customer_prior_tx_30d",
+        "customer_prior_avg_amount_30d",
+        "customer_bucket",
+        "terminal_bucket"
+      ],
+      "training_seconds": 17.107167200010736,
+      "validation": {
+        "average_precision": 0.2750278288470552,
+        "roc_auc": 0.7153196867577046,
+        "threshold": 0.9115297621541161,
+        "precision": 0.9215358931552587,
+        "recall": 0.23439490445859873,
+        "f1": 0.37373053486797564,
+        "accuracy": 0.9929690676983768,
+        "balanced_accuracy": 0.6171073338098614,
+        "true_negatives": 260721,
+        "false_positives": 47,
+        "false_negatives": 1803,
+        "true_positives": 552,
+        "alert_rate": 0.002276501864147186
+      }
+    },
+    {
+      "candidate": "terminal_activity_context",
+      "run_id": "1ddaf50400124b3daa5d73f14e5dbcbf",
+      "features": [
+        "tx_amount",
+        "hour_of_day",
+        "day_of_week",
+        "customer_prior_tx_count",
+        "terminal_prior_tx_count",
+        "terminal_prior_tx_1d",
+        "terminal_prior_tx_7d",
+        "terminal_prior_tx_30d",
+        "customer_bucket",
+        "terminal_bucket"
+      ],
+      "training_seconds": 16.05673750001006,
+      "validation": {
+        "average_precision": 0.23780018148147455,
+        "roc_auc": 0.696017403370192,
+        "threshold": 0.9619885747544213,
+        "precision": 0.9842209072978304,
+        "recall": 0.2118895966029724,
+        "f1": 0.34870719776380155,
+        "accuracy": 0.9929158606431213,
+        "balanced_accuracy": 0.60592945899605,
+        "true_negatives": 260760,
+        "false_positives": 8,
+        "false_negatives": 1856,
+        "true_positives": 499,
+        "alert_rate": 0.001926855501039438
+      }
+    },
+    {
+      "candidate": "combined_label_free_context",
+      "run_id": "8795ac45e1354f9a83bc829723ed7f3b",
+      "features": [
+        "tx_amount",
+        "hour_of_day",
+        "day_of_week",
+        "customer_prior_tx_count",
+        "terminal_prior_tx_count",
+        "is_weekend",
+        "is_night",
+        "customer_prior_tx_1d",
+        "customer_prior_avg_amount_1d",
+        "customer_prior_tx_7d",
+        "customer_prior_avg_amount_7d",
+        "customer_prior_tx_30d",
+        "customer_prior_avg_amount_30d",
+        "terminal_prior_tx_1d",
+        "terminal_prior_tx_7d",
+        "terminal_prior_tx_30d",
+        "customer_bucket",
+        "terminal_bucket"
+      ],
+      "training_seconds": 19.875472799991257,
+      "validation": {
+        "average_precision": 0.2755172439077094,
+        "roc_auc": 0.718990237623102,
+        "threshold": 0.907649826069868,
+        "precision": 0.9345637583892618,
+        "recall": 0.23651804670912951,
+        "f1": 0.3774991528295493,
+        "accuracy": 0.9930184742496855,
+        "balanced_accuracy": 0.6181842442405631,
+        "true_negatives": 260729,
+        "false_positives": 39,
+        "false_negatives": 1798,
+        "true_positives": 557,
+        "alert_rate": 0.002265100352306716
+      }
+    }
+  ]
+}

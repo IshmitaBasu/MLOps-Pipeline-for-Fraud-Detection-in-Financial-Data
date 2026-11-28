@@ -1,0 +1,81 @@
+{
+  "purpose": "Thesis figure from recorded validation-only comparisons; no model fitting or scoring.",
+  "outputs": [
+    "behavioural_feature_validation_comparison.png",
+    "behavioural_feature_validation_comparison.pdf"
+  ],
+  "interpretation_rule": "Compare baseline and candidate only within each panel.",
+  "comparisons": [
+    {
+      "title": "Original fraud dataset",
+      "model": "Fixed Random Forest",
+      "protocol": "Stratified validation (n = 750,000)",
+      "labels": [
+        "Original fields",
+        "+ sender-location history"
+      ],
+      "values": [
+        0.04394855043714269,
+        0.04644841473710663
+      ],
+      "summary_run_id": "72fcb6b0a5394bcea26ddd2b75a79c61",
+      "component_run_ids": [
+        "4c70f9e3cb78480cb524114ef52c45b2",
+        "09fe5e7b6f0e450aa2962f8542ca1f7c"
+      ],
+      "relative_gain": 5.688160986195356
+    },
+    {
+      "title": "IBM HI-Small AML",
+      "model": "Fixed LightGBM",
+      "protocol": "Stratified validation (n = 761,584)",
+      "labels": [
+        "Transaction fields",
+        "+ account behaviour"
+      ],
+      "values": [
+        0.006142383474973554,
+        0.00846728723881456
+      ],
+      "summary_run_id": "6a20d772dc9d472bbaa3512290272dfc",
+      "component_run_ids": [
+        "94ccbdf8542f41f88b8b9fbb6d694db2",
+        "6a20d772dc9d472bbaa3512290272dfc"
+      ],
+      "relative_gain": 37.8501891539915
+    },
+    {
+      "title": "Handbook simulated fraud",
+      "model": "Fixed Histogram Gradient Boosting",
+      "protocol": "Chronological validation (n = 263,123)",
+      "labels": [
+        "Baseline fields",
+        "+ customer spending history"
+      ],
+      "values": [
+        0.23581333445844832,
+        0.2750278288470552
+      ],
+      "summary_run_id": null,
+      "component_run_ids": [
+        "5ac3902ed9c9487284c97fe7f05e03c6",
+        "1f8cf97f2060452c820616a92d778838"
+      ],
+      "relative_gain": 16.629464350972345
+    }
+  ],
+  "sources": [
+    {
+      "path": "mlartifacts/72fcb6b0a5394bcea26ddd2b75a79c61/artifacts/sender_location_feature_comparison.json",
+      "sha256": "8a602ee8567a5aec2dbbb3fa671f080e5b9799d889ac828dc2e1bf6f06a86616"
+    },
+    {
+      "path": "mlartifacts/6a20d772dc9d472bbaa3512290272dfc/artifacts/ibm_aml_account_behaviour_comparison.json",
+      "sha256": "7efd6f66a8c16bbbe3302f65caae9365715a592e2fae71370170f074aab7b620"
+    },
+    {
+      "path": "studies/handbook_simulated_fraud/feature_engineering_validation_results.json",
+      "sha256": "e90410aee218fc13a1e3e76b597cda52249ce17e1d599715224fe4f9e5da2c10"
+    }
+  ]
+}

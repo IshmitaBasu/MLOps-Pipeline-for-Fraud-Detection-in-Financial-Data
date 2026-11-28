@@ -241,6 +241,22 @@ The retained reference now has a directly recorded maximum-F1 threshold of `0.52
 
 At zero alerts, precision is undefined mathematically and is reported as zero by the metric function. High accuracy at thresholds 0.7–0.9 comes entirely from predicting every transaction as legitimate; it detects no fraud. At maximum F1, about 70% of transactions are flagged. Thus none of these facts demonstrates a practical detector.
 
+### Default threshold versus the frozen validation-selected threshold
+
+This comparison makes the threshold effect explicit for the retained LightGBM. Both rows use the same 750,000-row validation scores from run `cb06aff922d544d4a34651550b147e42`; only the decision rule changes. Average Precision (0.046721) and ROC-AUC (0.612986) are identical in both rows because they evaluate score ranking, rather than a single score cut-off.
+
+| Rule | Threshold | Precision | Recall | F1 | Accuracy | Balanced accuracy | Specificity | Alerts |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Default probability rule | 0.500000 | 4.4898% | 93.6064% | 0.085685 | 28.2623% | 59.7173% | 25.8283% | 561,522 (74.8696%) |
+| Validation maximum-F1 rule, later frozen | 0.522602 | 4.5345% | 88.4157% | 0.086266 | 32.7395% | 59.5407% | 30.6656% | 525,147 (70.0196%) |
+
+| Rule | True negatives | False positives | False negatives | True positives |
+| --- | ---: | ---: | ---: | ---: |
+| Default probability rule (0.500000) | 186,756 | 536,311 | 1,722 | 25,211 |
+| Validation maximum-F1 rule (0.522602) | 221,733 | 501,334 | 3,120 | 23,813 |
+
+Raising the rule from 0.5 to 0.522602 removes 36,375 alerts, including 35,023 false positives, but misses 1,398 additional fraud cases. It increases F1 only slightly. The threshold was selected once on validation by maximum F1 and was frozen before the one-time final test evaluation; this table is explanatory validation evidence and does not revisit the test split.
+
 The large change in alert volume between thresholds 0.5 and 0.6 shows why a coarse score grid cannot by itself establish a suitable operational threshold. If a restricted review volume is required, finer validation threshold analysis near this region, or a clearly documented batch ranking rule, is needed before freezing the operating policy. A top-5% batch rule is not interchangeable with a fixed score threshold.
 
 Full threshold and confusion CSVs are available in each candidate run. All amounts above are in dataset units and describe fraud exposure rather than an assumed institutional loss.

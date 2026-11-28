@@ -14,7 +14,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, StrictStr, field_validator
 
-from fraud_detection.serving.service import ResearchPredictor, ServingError, load_deployment
+from fraud_detection.serving.registry import RegistrySelection
+from fraud_detection.serving.service import ResearchPredictor, ServingError, load_deployment, load_registry_deployment
 
 Number = StrictInt | StrictFloat
 NonNegative = Annotated[Number, Field(ge=0, allow_inf_nan=False)]
@@ -69,14 +70,24 @@ class TransactionRequest(BaseModel):
 
 
 # %% Application factory; startup loads artifacts, never fits a model
-def create_app(manifest_path: Path | None = None, predictor: ResearchPredictor | None = None) -> FastAPI:
+def create_app(
+    manifest_path: Path | None = None,
+    predictor: ResearchPredictor | None = None,
+    registry_selection: RegistrySelection | None = None,
+) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         owns_predictor = predictor is None
         if owns_predictor:
             if manifest_path is None:
                 raise ValueError("A prepared local manifest is required.")
-            app.state.predictor = load_deployment(manifest_path, manifest_path.parent / "predictions.sqlite")
+            if registry_selection is None:
+                app.state.predictor = load_deployment(manifest_path, manifest_path.parent / "predictions.sqlite")
+            else:
+                ledger = manifest_path.parent / (
+                    f"predictions_{registry_selection.model_name}_v{registry_selection.version}.sqlite"
+                )
+                app.state.predictor = load_registry_deployment(manifest_path, ledger, registry_selection)
         else:
             app.state.predictor = predictor
             predictor.check_ready()
@@ -121,6 +132,9 @@ def create_app(manifest_path: Path | None = None, predictor: ResearchPredictor |
         return {
             "status": "ready",
             "model_run_id": service.manifest["model_run_id"],
+            "model_registered": bool(service.manifest.get("model_registered", False)),
+            "registry_model_name": service.manifest.get("registry_model_name"),
+            "registry_model_version": service.manifest.get("registry_model_version"),
             "state_cutoff": service.manifest["state_cutoff"],
             "production_approved": False,
         }

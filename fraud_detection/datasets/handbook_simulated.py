@@ -20,6 +20,14 @@ DEFAULT_TERMINALS: Final = 10_000
 DEFAULT_DAYS: Final = 183
 DEFAULT_RADIUS: Final = 5.0
 HASH_BUCKETS: Final = 128
+CONTEXT_WINDOWS_DAYS: Final = (1, 7, 30)
+CALENDAR_CONTEXT_FEATURES: Final = ("is_weekend", "is_night")
+CUSTOMER_CONTEXT_FEATURES: Final = tuple(
+    feature
+    for days in CONTEXT_WINDOWS_DAYS
+    for feature in (f"customer_prior_tx_{days}d", f"customer_prior_avg_amount_{days}d")
+)
+TERMINAL_CONTEXT_FEATURES: Final = tuple(f"terminal_prior_tx_{days}d" for days in CONTEXT_WINDOWS_DAYS)
 
 
 def _customer_profiles(n_customers: int) -> pd.DataFrame:
@@ -173,6 +181,49 @@ def _strict_prior_count(frame: pd.DataFrame, entity: str) -> pd.Series:
     return frame.merge(lookup, on=[entity, "TX_DATETIME"], how="left", sort=False)["prior"].astype("int32")
 
 
+def _strict_prior_window_features(
+    frame: pd.DataFrame,
+    *,
+    entity: str,
+    prefix: str,
+    include_average_amount: bool,
+) -> pd.DataFrame:
+    """Return point-in-time aggregates using events strictly before each timestamp.
+
+    Equal-timestamp transactions are aggregated first and excluded together. This
+    prevents one transaction from using itself or another event at the same time.
+    No target or fraud-scenario field is used.
+    """
+
+    events = (
+        frame.groupby([entity, "TX_DATETIME"], sort=False, observed=True)
+        .agg(event_count=("TRANSACTION_ID", "size"), amount_sum=("TX_AMOUNT", "sum"))
+        .reset_index()
+        .sort_values([entity, "TX_DATETIME"], kind="mergesort")
+    )
+    feature_columns: dict[str, pd.Series] = {}
+    for days in CONTEXT_WINDOWS_DAYS:
+        count_name = f"{prefix}_prior_tx_{days}d"
+        average_name = f"{prefix}_prior_avg_amount_{days}d"
+        count = pd.Series(0.0, index=events.index)
+        amount = pd.Series(0.0, index=events.index)
+        for _, group in events.groupby(entity, sort=False, observed=True):
+            indexed = group.set_index("TX_DATETIME")
+            count.loc[group.index] = indexed["event_count"].rolling(f"{days}D", closed="left").sum().fillna(0.0).to_numpy()
+            if include_average_amount:
+                amount.loc[group.index] = indexed["amount_sum"].rolling(f"{days}D", closed="left").sum().fillna(0.0).to_numpy()
+        feature_columns[count_name] = count.astype("float64")
+        if include_average_amount:
+            average = np.divide(
+                amount.to_numpy(),
+                count.to_numpy(),
+                out=np.zeros(len(events), dtype="float64"),
+                where=count.to_numpy() > 0,
+            )
+            feature_columns[average_name] = pd.Series(average, index=events.index)
+    return pd.concat([events[[entity, "TX_DATETIME"]], pd.DataFrame(feature_columns, index=events.index)], axis=1)
+
+
 def modelling_frame(data: pd.DataFrame) -> pd.DataFrame:
     """Create only transaction-time and strictly-past, label-free features.
 
@@ -197,3 +248,43 @@ def modelling_frame(data: pd.DataFrame) -> pd.DataFrame:
             "terminal_bucket", "customer_prior_tx_count", "terminal_prior_tx_count", "is_fraud",
         ]
     ]
+
+
+def contextual_modelling_frame(data: pd.DataFrame) -> pd.DataFrame:
+    """Add predeclared, label-free Handbook context features to the baseline frame.
+
+    The feature groups follow the public Fraud Detection Handbook's calendar and
+    RFM-style ideas, while retaining only inputs available at prediction time.
+    Terminal fraud-risk features are intentionally excluded: they use historical
+    labels and require a separate delayed-label serving policy.
+    """
+
+    raw = data.sort_values(["TX_DATETIME", "TRANSACTION_ID"], kind="mergesort").reset_index(drop=True).copy()
+    base = modelling_frame(raw)
+    raw["is_weekend"] = raw.TX_DATETIME.dt.dayofweek.ge(5).astype("int8")
+    raw["is_night"] = ((raw.TX_DATETIME.dt.hour < 6) | (raw.TX_DATETIME.dt.hour >= 18)).astype("int8")
+    customer = _strict_prior_window_features(
+        raw,
+        entity="CUSTOMER_ID",
+        prefix="customer",
+        include_average_amount=True,
+    )
+    terminal = _strict_prior_window_features(
+        raw,
+        entity="TERMINAL_ID",
+        prefix="terminal",
+        include_average_amount=False,
+    )
+    context = raw[["TRANSACTION_ID", "TX_DATETIME", "CUSTOMER_ID", "TERMINAL_ID", "is_weekend", "is_night"]].merge(
+        customer,
+        on=["CUSTOMER_ID", "TX_DATETIME"],
+        how="left",
+        sort=False,
+    )
+    context = context.merge(terminal, on=["TERMINAL_ID", "TX_DATETIME"], how="left", sort=False)
+    context = context.drop(columns=["TX_DATETIME", "CUSTOMER_ID", "TERMINAL_ID"])
+    enriched = base.merge(context, on="TRANSACTION_ID", how="left", validate="one_to_one", sort=False)
+    expected = set(CALENDAR_CONTEXT_FEATURES + CUSTOMER_CONTEXT_FEATURES + TERMINAL_CONTEXT_FEATURES)
+    if set(enriched.columns) < expected or enriched[list(expected)].isna().any().any():
+        raise ValueError("Handbook contextual feature construction produced incomplete values.")
+    return enriched

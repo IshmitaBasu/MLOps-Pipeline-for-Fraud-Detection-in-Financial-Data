@@ -54,7 +54,7 @@ Open PowerShell and run these commands one by one:
 ~~~powershell
 Set-Location "D:\Germany\Documents\Magdeburg\Semester Documents\Sem 5\Thesis"
 
-Copy-Item ".\Code snippets\sample_financial_fraud_detection_dataset.csv" `
+Copy-Item ".\Code snippets\data\examples\sample_financial_fraud_detection_dataset.csv" `
   ".\Code snippets\data\inbox\sample_batch.csv"
 
 .\masters_thesis\Scripts\python.exe `

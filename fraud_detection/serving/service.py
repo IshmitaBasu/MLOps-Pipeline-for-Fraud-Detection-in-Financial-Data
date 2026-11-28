@@ -352,7 +352,9 @@ class ResearchPredictor:
                     "decision": "review" if score >= FROZEN_THRESHOLD else "not_flagged",
                     "threshold": FROZEN_THRESHOLD,
                     "model_run_id": self.manifest["model_run_id"],
-                    "model_registered": False,
+                    "model_registered": bool(self.manifest.get("model_registered", False)),
+                    "registry_model_name": self.manifest.get("registry_model_name"),
+                    "registry_model_version": self.manifest.get("registry_model_version"),
                     "production_approved": False,
                     "contract_version": CONTRACT_VERSION,
                     "feature_state_version": self.manifest["state_version"],
@@ -379,6 +381,15 @@ class ResearchPredictor:
 
 def load_deployment(manifest_path: Path, log_path: Path) -> ResearchPredictor:
     """Verify trusted local artifacts before unpickling; never accept uploaded joblib files."""
+    manifest, bundle = verify_serving_bundle(manifest_path)
+    model = joblib.load(bundle / "model.joblib")
+    if list(model.feature_names_in_) != MODEL_FEATURES or set(model.classes_) != {0, 1}:
+        raise ServingError("Model input schema or classes mismatch.")
+    return build_verified_predictor(model, bundle, manifest, log_path)
+
+
+def verify_serving_bundle(manifest_path: Path) -> tuple[dict[str, Any], Path]:
+    """Validate the local history bundle before loading either its model or a registry version."""
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     if (
         manifest["model_run_id"] != FINAL_RUN_ID
@@ -419,9 +430,11 @@ def load_deployment(manifest_path: Path, log_path: Path) -> ResearchPredictor:
     for package in ("scikit-learn", "lightgbm", "pandas", "numpy", "joblib"):
         if version(package) != manifest["library_versions"][package]:
             raise ServingError("Model runtime version mismatch.")
-    model = joblib.load(bundle / "model.joblib")
-    if list(model.feature_names_in_) != MODEL_FEATURES or set(model.classes_) != {0, 1}:
-        raise ServingError("Model input schema or classes mismatch.")
+    return manifest, bundle
+
+
+def build_verified_predictor(model: Any, bundle: Path, manifest: dict[str, Any], log_path: Path) -> ResearchPredictor:
+    """Attach an already verified model to the immutable frozen-history service."""
     predictor = ResearchPredictor(model, FeastFrozenHistory(bundle, manifest), manifest, log_path)
     try:
         predictor.check_ready()
@@ -429,3 +442,16 @@ def load_deployment(manifest_path: Path, log_path: Path) -> ResearchPredictor:
         predictor.close()
         raise
     return predictor
+
+
+def load_registry_deployment(manifest_path: Path, log_path: Path, selection: Any) -> ResearchPredictor:
+    """Load one explicit registry version after checking it against the local serving contract."""
+    from fraud_detection.serving.registry import load_registered_research_model
+
+    manifest, bundle = verify_serving_bundle(manifest_path)
+    try:
+        model, identity = load_registered_research_model(selection, manifest)
+    except Exception as exc:
+        raise ServingError("The selected registry model is unavailable or incompatible with the serving bundle.") from exc
+    runtime_manifest = {**manifest, **identity}
+    return build_verified_predictor(model, bundle, runtime_manifest, log_path)

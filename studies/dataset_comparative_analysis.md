@@ -40,6 +40,14 @@ I sorted the Handbook data by time and used a chronological split:
 
 I trained six fixed model configurations: Logistic SGD, Random Forest, Histogram Gradient Boosting, LightGBM, XGBoost, and CatBoost. I selected each model's decision threshold on validation data and applied it unchanged to the test data. I did not tune the models on the Handbook test set.
 
+A later validation-only follow-up used the retained Histogram Gradient Boosting configuration to compare label-free contextual features from the Handbook's feature-engineering approach. Customer transaction counts and past average amounts over 1, 7, and 30 days increased validation AP from 0.235813 to 0.275028 (16.63% relatively). The combined calendar, customer, and terminal-activity set reached 0.275517 (16.84% relatively). Calendar context was neutral and terminal activity alone added little. This follow-up excluded the Handbook test period entirely, so the earlier benchmark test result remains unchanged.
+
+## Controlled behavioural-feature comparison
+
+![Validation Average Precision before and after past-only behavioural features](../docs/images/supporting_studies/behavioural_feature_validation_comparison.png)
+
+**Figure interpretation.** Each panel is a separate controlled validation comparison in which the model configuration stayed fixed and only the feature group changed. Sender-location history improved validation AP by 5.69% relatively on the original dataset, account behaviour improved it by 37.85% on IBM HI-Small, and customer spending history improved it by 16.63% on the Handbook data. These percentages describe within-dataset changes only. The targets, prevalence levels, model families and split protocols differ, so the bar heights must not be used to rank the three datasets directly. The IBM and original panels use stratified validation splits; the Handbook panel uses a chronological validation period. No test split was evaluated to create this figure. A vector [PDF version](../docs/images/supporting_studies/behavioural_feature_validation_comparison.pdf) and the [source manifest](../docs/images/supporting_studies/figure_sources.json) are stored with the image.
+
 ## How I ran the Handbook study
 
 From the thesis directory, I ran:
@@ -92,10 +100,14 @@ My conclusion is that the original dataset probably has limited predictive infor
 
 There are important limits to this conclusion. The Handbook data is synthetic and its fraud rules are deliberately clear, so its performance should not be treated as real-world performance. The IBM target is money laundering rather than payment fraud, and its test set was not evaluated. For these reasons, the raw scores should not be used to rank the datasets. They only support the conclusion that dataset signal and feature availability are important reasons for the weak original result.
 
+The Handbook contextual-feature follow-up also shows that past-only behavioural context can improve a model when the data contains a learnable customer-spending pattern. It does not establish that the same improvement will transfer to the original dataset, whose available fields and observed predictive signal are different.
+
 ## Related files
 
 - `studies/handbook_simulated_fraud/benchmark_with_mlflow.py`
 - `studies/handbook_simulated_fraud/benchmark_results.md`
+- `studies/handbook_simulated_fraud/feature_engineering_plan.md`
+- `studies/handbook_simulated_fraud/feature_engineering_validation_results.md`
 - `studies/ibm_aml/validation_baseline.md`
 - `studies/ibm_aml/account_behaviour_comparison.md`
 - `docs/experiments/14_final_test_evaluation_results.md`

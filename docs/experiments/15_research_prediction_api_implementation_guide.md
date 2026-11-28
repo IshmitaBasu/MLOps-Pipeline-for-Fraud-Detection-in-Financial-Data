@@ -10,9 +10,10 @@ The [feature contract](15_model_serving_feature_contract.md) explains request fi
 | --- | --- |
 | `stages/15_research_prediction_api.py` | Cell-based entry point: prepare the isolated bundle, verify readiness, or start the local server |
 | `fraud_detection/serving/service.py` | Artifact verification, disk-based entity/count index, strict Feast status checks, feature assembly and persistent prediction ledger |
+| `fraud_detection/serving/registry.py` | Explicit MLflow registry version pin, research-only contract checks and adapter for the API scorer |
 | `fraud_detection/serving/api.py` | Request validation, application startup, readiness endpoints and `/predict` |
 | `fraud_detection/serving/contract.py` | Dependency-light frozen serving constants and ordered model inputs shared by training evidence and serving |
-| `tests/test_research_prediction_api.py` | Synthetic request, failure, timing, duplicate and Feast integration checks |
+| `tests/test_research_prediction_api.py` | Synthetic request, failure, timing, duplicate, registry-adapter and Feast integration checks |
 | `Dockerfile` | Reproducible Linux image for the Stage 15 FastAPI service |
 | `.dockerignore` | Restricts the build context to serving code and configuration; local data and artifacts are excluded |
 | `requirements-serving.txt` | Pinned runtime dependencies required by the containerized service |
@@ -56,6 +57,32 @@ For a fresh checkout with the required ignored local model/state artifacts resto
 ```
 
 The process deliberately uses one worker and binds to `127.0.0.1`. It has no authentication and is not intended for public, LAN or banking exposure. No background server is left running by the implementation checks.
+
+## Explicit host-local registry loading
+
+The default source remains the verified export in the private bundle. The API can instead load one explicit MLflow registry version on the workstation. It never follows a `latest` version, an alias or a promotion stage.
+
+First verify version 1 without starting a server:
+
+```powershell
+.\masters_thesis\Scripts\python.exe ".\Code snippets\stages\15_research_prediction_api.py" `
+  --mode verify `
+  --model-source registry `
+  --registry-model-version 1
+```
+
+Then start the same explicitly pinned source when needed:
+
+```powershell
+.\masters_thesis\Scripts\python.exe ".\Code snippets\stages\15_research_prediction_api.py" `
+  --mode serve `
+  --model-source registry `
+  --registry-model-version 1
+```
+
+Before serving, the workflow verifies that the selected version is `READY`, research-only and not production approved. It then checks the registered model's evaluated run, SHA-256, threshold and ordered thirteen-feature contract against the trusted local serving bundle. An incompatible or unavailable registry version fails closed. The registry version is shown by `/health/ready` and stored with each prediction. Registry-mode requests use a separate local SQLite ledger named for the model and version, so cached IDs and audit records from the export-backed deployment are not silently mixed with registry-mode records.
+
+The current local MLflow SQLite database and artifacts are available to the workstation process, so this mode is verified locally. The Docker demonstration remains export-backed: the container does not receive a shared MLflow tracking/registry service or a portable registry artifact store. A remote/shared MLflow deployment would be required before claiming registry-backed container serving.
 
 ## Docker commands
 
@@ -152,4 +179,4 @@ The post-Docker regression execution on 22 October 2026 ran 141 tests in 32.767 
 
 Successful requests, assembled predictors, responses and model/state references are stored in local `predictions.sqlite`. Validation failures are logged without their raw invalid payloads. Successful request records can contain account identifiers and transaction values: keep the ignored bundle private, do not put the ledger on GitHub, and use invented inputs for demonstrations. Automatic retention/deletion and authentication are not implemented; the ledger persists until explicitly managed.
 
-Standalone research-model registration and local Docker packaging are complete. Registry-backed API loading, the canonical monitoring reference, Streamlit and a formal serving-latency evaluation remain separate work. The [future-version procedure](16_research_model_registration.md#registering-a-future-model-version) covers candidate evidence, feature/runtime changes, explicit serving switches, rollback and cross-version ledger boundaries, distinguishing implemented guards from planned mechanisms. Any future model replacement requires explicit provenance and a separately reviewed serving contract; this API never retrains or chooses a new threshold.
+Standalone research-model registration, explicit host-local registry loading, local Docker packaging and the aggregate monitoring reference are complete. Streamlit, a formal serving-latency evaluation and shared-registry container serving remain separate work. The [future-version procedure](16_research_model_registration.md#registering-a-future-model-version) covers candidate evidence, feature/runtime changes, explicit serving switches, rollback and cross-version ledger boundaries. Any future model replacement requires explicit provenance and a separately reviewed serving contract; this API never retrains or chooses a new threshold.

@@ -2,7 +2,7 @@
 
 ## Status
 
-Implemented and checked locally on 6 October 2026, then packaged and verified in Docker on 22 October 2026. Future-online serving against the frozen training state is working. The exact Stage 14 pipeline is reused; no model was retrained, promoted or evaluated again on the final test partition. The unchanged artifact was registered separately as research model version 1, but the API still loads the verified export bundle rather than loading from the registry.
+Implemented and checked locally on 6 October 2026, then packaged and verified in Docker on 22 October 2026. Future-online serving against the frozen training state is working. The exact Stage 14 pipeline is reused; no model was retrained, promoted or evaluated again on the final test partition. The unchanged artifact was registered separately as research model version 1. Export-backed serving remains the Docker default, and explicit host-local registry loading is also verified.
 
 The original checks used temporary synthetic stores and in-process FastAPI HTTP requests. The later Docker check used the existing private serving bundle through a host bind mount. The canonical Feast files were not materialised or modified by either verification path.
 
@@ -23,7 +23,7 @@ The source tables contain multiple historical snapshots per entity, so these lat
 
 ## Synthetic checks
 
-Twelve serving tests cover request validation and timezone conversion, exact model-input order, missing numeric values, cold starts, new locations, invalid counts, label/history injection, duplicate IDs, conflicting requests, store outages and rejection of historical online requests.
+Fifteen serving tests cover request validation and timezone conversion, exact model-input order, missing numeric values, cold starts, new locations, invalid counts, label/history injection, duplicate IDs, conflicting requests, store outages, rejection of historical online requests, registry metadata and registry-score adaptation.
 
 At the initial serving implementation, the complete repository suite passed 93 tests, including the 12 new serving tests. It was run from `Code snippets`; a thesis-root invocation initially failed two existing repository-relative path checks, so the documented full-suite command enters the repository first.
 
@@ -109,7 +109,35 @@ This is an end-to-end serving check, not a new model evaluation. The invented ro
 - Frozen latest training history only; requests do not advance behavioural state.
 - Original upstream score features are supplied by the caller; their live computation is not implemented.
 - The serving ledger is persistent and private; automated retention and access controls remain unimplemented.
-- Registry-backed API loading, a real delayed-label join, the canonical monitoring reference and Streamlit remain pending. Docker packaging and local container verification are complete for FastAPI only; MLflow is still a workstation process.
+- A real delayed-label join and Streamlit remain pending. The aggregate research monitoring reference was frozen separately in Stage 18; Docker packaging and local container verification are complete for FastAPI only, and MLflow is still a workstation process.
 - Final test evidence remains closed to further tuning or repeated evaluation.
 
-Research-model registration subsequently completed on 8 October 2026: [Stage 16 registration](16_research_model_registration.md) records version 1 and its exact source checksum. The Stage 15 API still uses the existing exported bundle, and its recorded `model_registered=false` field is historical bundle metadata, not the status of the separate later registry record. The next serving implementation is registry-to-API provenance with an explicitly pinned research version; no production champion has been declared.
+## Explicit registry-loading verification
+
+On 23 November 2026, the API's registry mode loaded and verified `financial_fraud_lightgbm_research`, version `1`, in read-only readiness mode. The command was:
+
+```powershell
+.\masters_thesis\Scripts\python.exe ".\Code snippets\stages\15_research_prediction_api.py" --mode verify --model-source registry --registry-model-version 1
+```
+
+The selected model resolved to evaluated run `37b41018f28646598344fbcfe4ea4db6`, matched the local serving bundle's model checksum and thirteen-feature contract, and passed history readiness. The initial verification did not make a prediction; no model was registered or promoted, and no test data was read. Registry mode creates a separate versioned prediction ledger and returns the explicit registry name/version through readiness and prediction metadata. The Docker container remains export-backed because its current local bind mount does not provide a portable shared MLflow registry or artifact store.
+
+The fifteen focused serving tests passed after this change. They use temporary synthetic state and do not access the canonical transaction source, final-test partition or private full-size bundle.
+
+### Manual registry-backed prediction
+
+On 24 November 2026, the local Swagger interface submitted one invented future transaction, `registry-demo-002`, through the explicitly pinned registry version. Its timestamp was normalized from `2026-11-24T18:00:00+01:00` to `2026-11-24T17:00:00+00:00`, which is after the frozen state cutoff.
+
+| Response field | Observed value |
+| --- | --- |
+| HTTP status | 200 |
+| Score | `0.5310478538768171` |
+| Decision | `review` |
+| Threshold | `0.5226022799524157` |
+| Evaluated model run | `37b41018f28646598344fbcfe4ea4db6` |
+| Registry model / version | `financial_fraud_lightgbm_research` / `1` |
+| Registered / production approved | True / False |
+| Cold start | True |
+| Recorded latency | Approximately 150.40 ms |
+
+This confirms the full local path: FastAPI accepted the request, retrieved the frozen history state, called the explicitly pinned MLflow registry model and returned versioned prediction metadata. The invented transaction has no known outcome, so the returned `review` decision is a technical serving result, not new evidence of predictive accuracy. The request did not retrain, register, promote or evaluate the model.

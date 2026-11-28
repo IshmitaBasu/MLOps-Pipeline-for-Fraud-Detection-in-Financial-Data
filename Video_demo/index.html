@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="Animated walkthrough of the financial-fraud MLOps research prototype." />
+    <title>Financial Fraud MLOps | Animated Walkthrough</title>
+    <link rel="stylesheet" href="styles.css?v=7" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="hero">
+        <div>
+          <p class="eyebrow"><span></span> Master’s thesis · animated MLOps walkthrough</p>
+          <h1>Watch the data move<br />through the <em>actual system.</em></h1>
+          <p class="hero-copy">This visual guide shows the separate data and ML pipelines, where they join, what happens when a new batch arrives, and why new data never changes the research model by itself.</p>
+        </div>
+        <aside class="research-note"><strong>Research-only prototype</strong><p>No automatic retraining, promotion, blocking decision, or production approval.</p></aside>
+      </header>
+
+      <section class="controls" aria-label="Animation controls">
+        <button class="data-button" id="startHistorical" type="button">1. Historical data → ML</button>
+        <button class="intake-button" id="startIntake" type="button">2. New data arrives</button>
+        <button class="ml-button" id="startServing" type="button">3. New API request</button>
+        <button class="future-button" id="startFuture" type="button">4. Future model change</button>
+        <button class="primary" id="togglePause" type="button" disabled>Pause animation</button>
+        <button class="secondary" id="reset" type="button">Reset</button>
+      </section>
+
+      <section class="story-status" aria-live="polite">
+        <span class="status-light"></span><strong id="storyTitle">Ready to begin</strong><span id="storyText">Start one route. It plays slowly; pause at any time to explain a handoff.</span>
+      </section>
+
+      <section class="journey" aria-label="Walkthrough progress">
+        <span id="journeyRoute">No route selected</span>
+        <div class="journey-track"><i id="journeyFill"></i></div>
+        <strong id="journeyCount">—</strong>
+        <kbd>Space</kbd><span>pause / resume</span>
+      </section>
+
+      <section class="explain" aria-live="polite">
+        <header class="explain-header">
+          <p id="detailType">SYSTEM MAP</p>
+          <div><span class="guide-label">Current stage</span><h2 id="detailTitle">The data pipeline and ML pipeline are separate on purpose.</h2></div>
+        </header>
+        <div class="guide-grid">
+          <article class="guide-card how-card"><span>How it is done here</span><p id="detailText">Start a route and use Pause animation or the spacebar to stop on any stage or handoff.</p></article>
+          <article class="guide-card why-card"><span>Why it matters / control</span><p id="detailBoundary">The feature handoff is where prepared data becomes an approved input to a controlled ML experiment.</p></article>
+        </div>
+      </section>
+
+      <section class="map" id="map" aria-label="Animated MLOps system map">
+        <div class="packet-layer" aria-hidden="true"></div>
+
+        <section class="lane data-lane" id="data-pipeline" aria-labelledby="data-heading">
+          <header class="lane-title"><span>01</span><div><h2 id="data-heading">Data pipeline</h2><p>Turning raw records into a governed feature handoff</p></div></header>
+          <div class="track six">
+            <button class="step-card data" data-step="raw" type="button"><i>CSV</i><b>Raw transaction data</b><small>Initial historical source</small></button>
+            <button class="step-card data" data-step="profile" type="button"><i>✓</i><b>Schema &amp; quality profile</b><small>Columns, missingness, ranges</small></button>
+            <button class="step-card data" data-step="clean" type="button"><i>✦</i><b>Safe cleaning</b><small>Duplicates, amounts, timestamps</small></button>
+            <button class="step-card data" data-step="gold" type="button"><i>DB</i><b>Gold data table</b><small>Minimal cleaned dataset</small></button>
+            <button class="step-card join" data-step="handoff" type="button"><i>⇄</i><b>Feature + label handoff</b><small>Target stays separate</small></button>
+            <button class="step-card join last" data-step="feast" type="button"><i>F</i><b>Feature contract</b><small>Feast metadata &amp; definitions</small></button>
+          </div>
+          <p class="lane-rule"><strong>Key rule:</strong> preparation produces reproducible data artifacts. Imputation, encoding, resampling and threshold selection belong later in the ML pipeline.</p>
+        </section>
+
+        <section class="lane intake-lane" id="new-data" aria-labelledby="intake-heading">
+          <header class="lane-title"><span>02</span><div><h2 id="intake-heading">A new data batch arrives</h2><p>Incremental ingestion is deliberately separate from model training</p></div></header>
+          <div class="track five">
+            <button class="step-card intake" data-step="inbox" type="button"><i>+</i><b>CSV enters inbox</b><small>New same-schema batch</small></button>
+            <button class="step-card intake" data-step="stable" type="button"><i>◷</i><b>Wait until stable</b><small>Do not ingest a partial file</small></button>
+            <button class="step-card intake" data-step="integrity" type="button"><i>#</i><b>Schema &amp; checksum</b><small>Validate and prevent duplicates</small></button>
+            <button class="step-card intake" data-step="append" type="button"><i>DB</i><b>Append raw + clean rows</b><small>SQLite tables and batch log</small></button>
+            <button class="step-card stop last" data-step="stops" type="button"><i>■</i><b>Pipeline stops</b><small>ML pipeline is not triggered</small></button>
+          </div>
+          <p class="lane-rule stop-rule"><strong>Important boundary:</strong> new data is stored and documented, but it cannot overwrite Feast state, retrain a model, or promote a registry version. A reviewed labelled snapshot may later be deliberately chosen for a new experiment.</p>
+        </section>
+
+        <section class="lane ml-lane" id="ml-pipeline" aria-labelledby="ml-heading">
+          <header class="lane-title"><span>03</span><div><h2 id="ml-heading">ML pipeline</h2><p>Using an approved, frozen data snapshot to create model evidence</p></div></header>
+          <div class="track six">
+            <button class="step-card ml" data-step="snapshot" type="button"><i>▣</i><b>Frozen training snapshot</b><small>Approved historical handoff</small></button>
+            <button class="step-card ml" data-step="split" type="button"><i>↔</i><b>Train / validation / test split</b><small>Test remains protected</small></button>
+            <button class="step-card ml" data-step="transform" type="button"><i>ƒ</i><b>Train-fitted transforms</b><small>Impute, encode, class-weight</small></button>
+            <button class="step-card ml" data-step="experiments" type="button"><i>ML</i><b>Candidate experiments</b><small>Models, features, tuning</small></button>
+            <button class="step-card ml" data-step="mlflow" type="button"><i>↗</i><b>Validation evidence</b><small>Metrics and artifacts in MLflow</small></button>
+            <button class="step-card registry last" data-step="registry" type="button"><i>R</i><b>Registered research model</b><small>Explicit pinned version</small></button>
+          </div>
+          <div class="handoff-bridge" aria-hidden="true"><span>Feature handoff becomes ML input only after a controlled experiment is started</span></div>
+        </section>
+
+        <section class="lane serving-lane" id="scoring-api" aria-labelledby="serving-heading">
+          <header class="lane-title"><span>04</span><div><h2 id="serving-heading">Scoring a new transaction</h2><p>The selected research model is deliberately loaded by the API</p></div></header>
+          <div class="track five">
+            <button class="step-card serving" data-step="request" type="button"><i>→</i><b>Transaction request</b><small>One same-schema event</small></button>
+            <button class="step-card serving" data-step="api" type="button"><i>{ }</i><b>FastAPI validation</b><small>Reject invalid input</small></button>
+            <button class="step-card serving" data-step="servefeatures" type="button"><i>⇄</i><b>Serving feature contract</b><small>Frozen permitted history</small></button>
+            <button class="step-card serving" data-step="score" type="button"><i>◎</i><b>Score + fixed threshold</b><small>Research review decision</small></button>
+            <button class="step-card serving last" data-step="ledger" type="button"><i>▤</i><b>Response &amp; ledger</b><small>Traceable local prediction</small></button>
+          </div>
+        </section>
+
+        <section class="lane future-lane" id="future-cycle" aria-labelledby="future-heading">
+          <header class="lane-title"><span>05</span><div><h2 id="future-heading">What happens if conditions change?</h2><p>New data and a new model version follow a human-controlled route</p></div></header>
+          <div class="track five">
+            <button class="step-card monitor" data-step="monitor" type="button"><i>◌</i><b>Monitor later batches</b><small>Quality, drift, delayed labels</small></button>
+            <button class="step-card monitor" data-step="review" type="button"><i>?</i><b>Investigate evidence</b><small>Human review of a trigger</small></button>
+            <button class="step-card future" data-step="newstudy" type="button"><i>+</i><b>New controlled study</b><small>Fresh snapshot and protocol</small></button>
+            <button class="step-card future" data-step="candidate" type="button"><i>v2</i><b>Candidate model version</b><small>Validation evidence required</small></button>
+            <button class="step-card future last" data-step="deploy" type="button"><i>⇡</i><b>Explicit version change</b><small>Deliberately pin after approval</small></button>
+          </div>
+        </section>
+      </section>
+
+
+      <section class="captured-evidence" aria-labelledby="captured-evidence-heading">
+        <header class="captured-evidence-header">
+          <p>CAPTURED LOCAL EVIDENCE</p>
+          <div>
+            <h2 id="captured-evidence-heading">The animation maps the system; these screens show the working research prototype.</h2>
+            <p>These are local screenshots captured from the API, experiment tracker, and packaged container. They are evidence of reproducibility and traceability, not production approval.</p>
+          </div>
+        </header>
+        <div class="evidence-gallery">
+          <figure class="evidence-item" data-evidence="swagger" tabindex="0" role="button" aria-label="Open full Swagger prediction response screenshot">
+            <img src="evidence/swagger-prediction-response.png" alt="Swagger interface showing a successful prediction response with the research score, threshold and traceability metadata.">
+            <figcaption><strong>Local API response</strong><span>A valid transaction request returns a score, fixed threshold, decision, model run ID, feature-contract version, and research-only status.</span></figcaption>
+          </figure>
+          <figure class="evidence-item" data-evidence="mlflow" tabindex="0" role="button" aria-label="Open full MLflow registry screenshot">
+            <img src="evidence/mlflow-registry-v1.png" alt="MLflow Model Registry showing version 1 of the registered financial fraud LightGBM research model.">
+            <figcaption><strong>MLflow model registry</strong><span>Version 1 records its evaluated run and feature set. It is explicitly marked as not production approved and not retrained.</span></figcaption>
+          </figure>
+          <figure class="evidence-item" data-evidence="docker" tabindex="0" role="button" aria-label="Open full Docker container screenshot">
+            <img src="evidence/docker-container-ready.png" alt="Docker Desktop logs showing the financial fraud research API container started and readiness requests returned 200 OK.">
+            <figcaption><strong>Containerised API</strong><span>The same API runs locally inside Docker, with startup complete and readiness checks returning HTTP 200.</span></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <div class="detail-modal" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+        <div class="modal-shell">
+          <header class="modal-header">
+            <div><p id="modalType">SYSTEM DETAIL</p><h2 id="modalTitle">Stage detail</h2></div>
+            <button class="modal-close" id="modalClose" type="button" aria-label="Close popup">×</button>
+          </header>
+          <div id="modalContent"></div>
+        </div>
+      </div>
+
+      <footer><span>Financial fraud detection MLOps thesis prototype</span><span>Space pauses/resumes · local presentation asset · no data processing or model call</span></footer>
+    </main>
+    <script src="app.js?v=5"></script>
+  </body>
+</html>

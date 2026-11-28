@@ -22,6 +22,7 @@ if str(PROJECT_DIR) not in sys.path:
     sys.path.insert(0, str(PROJECT_DIR))
 
 from fraud_detection.serving.api import TransactionRequest, create_app
+from fraud_detection.serving.registry import RegistryModelAdapter
 from fraud_detection.serving.service import (
     FINAL_RUN_ID,
     PROJECT,
@@ -85,6 +86,15 @@ class History:
 
     def close(self):
         pass
+
+
+class RegistryPyfuncFixture:
+    def __init__(self):
+        self.input = None
+
+    def predict(self, frame):
+        self.input = frame.copy()
+        return pd.DataFrame({"score": np.full(len(frame), 0.25)})
 
 
 # %% Request, feature, response and ledger safeguards
@@ -189,6 +199,44 @@ class ApiTests(unittest.TestCase):
         request = payload()
         request["event_timestamp"] = "2026-01-01T01:00:00+01:00"
         self.assertEqual(TransactionRequest(**request).event_timestamp, "2026-01-01T00:00:00+00:00")
+
+    def test_registry_metadata_is_exposed_without_changing_the_decision_rule(self):
+        self.service.manifest.update(
+            {
+                "model_registered": True,
+                "registry_model_name": "financial_fraud_lightgbm_research",
+                "registry_model_version": "1",
+            }
+        )
+        ready = self.client.get("/health/ready").json()
+        result = self.client.post("/predict", json=payload()).json()
+        self.assertTrue(ready["model_registered"])
+        self.assertEqual(ready["registry_model_version"], "1")
+        self.assertTrue(result["model_registered"])
+        self.assertEqual(result["registry_model_name"], "financial_fraud_lightgbm_research")
+        self.assertEqual(result["decision"], "review")
+
+
+class RegistryAdapterTests(unittest.TestCase):
+    def test_registry_adapter_preserves_feature_order_and_probability_shape(self):
+        fixture = RegistryPyfuncFixture()
+        adapter = RegistryModelAdapter(fixture)
+        features = pd.DataFrame([{name: 1.0 for name in MODEL_FEATURES}])
+        features["velocity_score"] = 2
+        scores = adapter.predict_proba(features)
+        self.assertEqual(list(adapter.feature_names_in_), MODEL_FEATURES)
+        self.assertEqual(scores.tolist(), [[0.75, 0.25]])
+        self.assertEqual(str(fixture.input["velocity_score"].dtype), "float64")
+
+    def test_registry_adapter_rejects_invalid_score_payload(self):
+        class InvalidRegistryPyfunc:
+            def predict(self, frame):
+                return pd.DataFrame({"score": [1.5] * len(frame)})
+
+        with self.assertRaisesRegex(ValueError, "invalid probability scores"):
+            RegistryModelAdapter(InvalidRegistryPyfunc()).predict_proba(
+                pd.DataFrame([{name: 1.0 for name in MODEL_FEATURES}])
+            )
 
 
 # %% Snapshot population, equal-time and future-history parity

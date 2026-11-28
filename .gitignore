@@ -4,7 +4,6 @@
 /gold_financial_fraud_detection_table.csv
 /financial_fraud_detection_dataset.csv
 /mlruns/
-/tools/
 /mlartifacts/
 /mlflow_tracking.db
 /mlflow_tracking.db-shm
@@ -20,6 +19,7 @@
 /.agents/skills/remove-ai-marks/
 /tools/watermarks-remover/
 __pycache__/
+.pytest_cache/
 *.pyc
 # Local receipt preventing repeated canonical test evaluation
 final_test_evaluation/

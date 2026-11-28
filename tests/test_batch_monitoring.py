@@ -22,7 +22,11 @@ from fraud_detection.monitoring.batch import (
     population_stability_index,
     validate_scored_batch,
 )
-from fraud_detection.monitoring.reference import history_preparation_receipt, prepare_reference_history
+from fraud_detection.monitoring.reference import (
+    history_preparation_receipt,
+    prepare_reference_history,
+    score_reference_rows,
+)
 from fraud_detection.modeling.oversampling import MODEL_FEATURES
 from fraud_detection.diagnostics.predictive_quality import (
     ID_COLUMN,
@@ -153,6 +157,25 @@ class MonitoringReferencePreparationTests(unittest.TestCase):
         receipt = history_preparation_receipt(prepared, lineage)
         self.assertFalse(receipt["model_scored"])
         self.assertFalse(receipt["reference_profile_created"])
+
+    def test_reference_scoring_uses_only_the_frozen_feature_order(self):
+        class SyntheticProbabilityModel:
+            def predict_proba(self, values):
+                self.columns_seen = list(values.columns)
+                return np.column_stack((np.full(len(values), 0.8), np.full(len(values), 0.2)))
+
+        model = SyntheticProbabilityModel()
+        scored = score_reference_rows(model, frame(20))
+        self.assertEqual(model.columns_seen, MODEL_FEATURES)
+        self.assertTrue((scored["score"] == 0.2).all())
+
+    def test_reference_scoring_rejects_invalid_scores(self):
+        class InvalidProbabilityModel:
+            def predict_proba(self, values):
+                return np.column_stack((np.zeros(len(values)), np.full(len(values), 1.2)))
+
+        with self.assertRaisesRegex(ValueError, "invalid monitoring-reference scores"):
+            score_reference_rows(InvalidProbabilityModel(), frame(20))
 
 
 if __name__ == "__main__":
