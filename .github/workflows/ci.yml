@@ -1,0 +1,40 @@
+name: Research prototype CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install ruff==0.12.12
+      - name: Lint critical Python errors
+        run: ruff check --select E9,F63,F7,F82 fraud_detection automation stages tests tools
+      - name: Synthetic data and model smoke test
+        run: python -m pytest tests/test_ci_smoke.py tests/test_release_gate.py -q
+      - name: Full test suite
+        run: python -m pytest tests -q
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build research API image
+        run: docker build -t fraud-research-ci .
+      - name: Verify startup, readiness and scoring with synthetic artifacts
+        run: docker run --rm -e PYTHONPATH=/app -v "$PWD/tools:/ci:ro" fraud-research-ci python /ci/ci_container_check.py

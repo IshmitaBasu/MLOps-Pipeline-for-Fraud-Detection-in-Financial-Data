@@ -10,6 +10,7 @@ This repository contains the implementation and evaluation evidence for a local 
 | --- | --- |
 | Understand the folders and how the pipelines connect | [Repository guide](docs/guides/repository_guide.md) |
 | Copy PowerShell commands | [Run commands](docs/guides/run_commands.md) |
+| Run CI checks and assess a model candidate | [CI and model gates](docs/guides/ci_and_model_gates.md) |
 | See completed work, results and remaining thesis tasks | [Project status](docs/reports/project_status.md) |
 | Find a stage plan, implementation guide or result | [Documentation index](docs/index.md) |
 | Match the proposal to evaluation evidence | [Evaluation evidence matrix](docs/reports/evaluation_evidence_matrix.md) |
