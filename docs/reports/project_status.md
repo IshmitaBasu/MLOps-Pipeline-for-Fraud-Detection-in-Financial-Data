@@ -1,6 +1,6 @@
 # Project status and results
 
-Updated: 27 November 2026.
+Updated: 15 December 2026.
 
 [Run commands](../guides/run_commands.md) | [Repository guide](../guides/repository_guide.md) | [Evaluation evidence matrix](evaluation_evidence_matrix.md)
 
@@ -14,6 +14,7 @@ The main fraud workflow is implemented through final evaluation, local serving, 
 | Model development | Original-feature benchmark, feature comparisons, imbalance treatment, model families, limited tuning and soft/hard voting. | The retained model and threshold are frozen. |
 | Final test | One canonical revised test evaluation with 750,000 rows. | The consumed final split cannot be reused for further selection. |
 | API and Docker | FastAPI request validation, score/decision response, persistent prediction ledger, mounted private bundle and container readiness. | Local research serving; the container uses the exported bundle. |
+| CI, research image delivery and model review | Local checks passed; hosted Actions run #1 for `f9c4f63` passed the tests and synthetic container jobs. A manual approval-controlled image delivery path is prepared locally. | Updated workflow, release environment and GHCR publishing have not been verified on GitHub. No automated deployment or real-candidate release gate. |
 | Registry | Registered version 1 and explicit pinned-version loading in the host-local API. | Shared-registry container deployment and automatic model switching are outside the implemented workflow. |
 | Monitoring | Rules, safeguards and a scored reference from 3.5 million training rows. | No sufficiently large real later batch is available for a drift or delayed-label performance conclusion. |
 | Signal analysis | Training-only marginal and multivariate diagnostics. | Genuine but weak available signal; tested interactions added no useful improvement. |
@@ -187,5 +188,8 @@ The scored monitoring reference, serving/registration checks and current regress
 | Shared point-in-time history refactor | 149 tests; 23.539 seconds; passed. | Historical result recorded before later contextual-feature additions. |
 | 27 November 2026, before this reorganisation | 155 passed, 20 subtests passed, 2 warnings; 36.45 seconds. | User-reported full pytest run from the implementation repository. |
 | 27 November 2026, after this reorganisation | 155 passed, 20 subtests passed, 2 warnings; 41.93 seconds. | Full pytest suite rerun from `Code snippets/`; all checks passed. |
+| 15 December 2026, user-reported local suite | 159 passed, 20 subtests passed, 2 warnings; 35.69 seconds. | Full local regression suite passed after one earlier memory-allocation failure. |
+| 15 December 2026, user-reported Docker check | Image build succeeded; synthetic readiness and prediction returned HTTP 200. | Tests the container path with disposable artifacts, not the evaluated model bundle. |
+| Hosted GitHub Actions run #1, commit `f9c4f63` | `tests` and `container` passed; total 2 minutes 12 seconds; two action-runtime deprecation warnings. | Observed in user-provided screenshot; later workflow revisions require a new run. |
 
-The two warnings in the latest reported run concerned MLflow PythonModel type hints and Starlette/TestClient's future HTTP client dependency. They were non-failing. Commands for both workspace and repository working directories are in the [command guide](../guides/run_commands.md#tests-from-either-working-directory).
+The two warnings in the latest reported suite concerned MLflow PythonModel type hints and Starlette/TestClient's future HTTP client dependency. They were non-failing. The earlier memory-allocation failure and current CI boundaries are recorded in the [CI and model gates guide](../guides/ci_and_model_gates.md). Commands for both workspace and repository working directories are in the [command guide](../guides/run_commands.md#tests-from-either-working-directory).

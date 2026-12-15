@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta name="description" content="Animated walkthrough of the financial-fraud MLOps research prototype." />
     <title>Financial Fraud MLOps | Animated Walkthrough</title>
-    <link rel="stylesheet" href="styles.css?v=7" />
+    <link rel="stylesheet" href="styles.css?v=9" />
   </head>
   <body>
     <main class="shell">
@@ -19,11 +19,89 @@
         <aside class="research-note"><strong>Research-only prototype</strong><p>No automatic retraining, promotion, blocking decision, or production approval.</p></aside>
       </header>
 
+      <section class="overview" aria-labelledby="overview-heading">
+        <header class="overview-header">
+          <div>
+            <p class="section-kicker">System at a glance</p>
+            <h2 id="overview-heading">One governed route from raw records to a traceable research score.</h2>
+          </div>
+          <p>Read the complete architecture here, then use the animated walkthrough below to inspect each handoff.</p>
+        </header>
+
+        <div class="overview-primary" aria-label="Primary research system route">
+          <a class="overview-card overview-data" href="#data-pipeline">
+            <span class="overview-role">Data foundation</span>
+            <h3>Prepare trusted data</h3>
+            <dl>
+              <div><dt>Receives</dt><dd>Historical transactions</dd></div>
+              <div><dt>Produces</dt><dd>Gold data + feature contract</dd></div>
+              <div><dt>Control</dt><dd>Labels remain separate</dd></div>
+            </dl>
+            <span class="overview-link">Explore data preparation</span>
+          </a>
+
+          <div class="overview-connector" aria-hidden="true"><span>Reviewed handoff</span><i></i></div>
+
+          <a class="overview-card overview-ml" href="#ml-pipeline">
+            <span class="overview-role">Controlled study</span>
+            <h3>Train and validate</h3>
+            <dl>
+              <div><dt>Receives</dt><dd>Approved frozen snapshot</dd></div>
+              <div><dt>Produces</dt><dd>Evaluation evidence</dd></div>
+              <div><dt>Control</dt><dd>Protected test split</dd></div>
+            </dl>
+            <span class="overview-link">Explore the ML study</span>
+          </a>
+
+          <div class="overview-connector" aria-hidden="true"><span>Evidence gate</span><i></i></div>
+
+          <a class="overview-card overview-registry" href="#ml-pipeline">
+            <span class="overview-role">Model registry</span>
+            <h3>Pin one version</h3>
+            <dl>
+              <div><dt>Receives</dt><dd>Validated candidate</dd></div>
+              <div><dt>Produces</dt><dd>Traceable model version</dd></div>
+              <div><dt>Control</dt><dd>No automatic promotion</dd></div>
+            </dl>
+            <span class="overview-link">Inspect registry evidence</span>
+          </a>
+
+          <div class="overview-connector" aria-hidden="true"><span>Explicit selection</span><i></i></div>
+
+          <a class="overview-card overview-serving" href="#scoring-api">
+            <span class="overview-role">Research scoring</span>
+            <h3>Score a transaction</h3>
+            <dl>
+              <div><dt>Receives</dt><dd>Validated API request</dd></div>
+              <div><dt>Produces</dt><dd>Score + audit record</dd></div>
+              <div><dt>Control</dt><dd>Fixed reviewed threshold</dd></div>
+            </dl>
+            <span class="overview-link">Explore API scoring</span>
+          </a>
+        </div>
+
+        <div class="overview-change" aria-label="Later data and model change route">
+          <div class="change-title">
+            <span>Separate change-control route</span>
+            <h3>Later data creates evidence—not a new model.</h3>
+          </div>
+          <ol class="change-steps">
+            <li><b>New batch</b><span>validate schema + checksum</span></li>
+            <li><b>Store and document</b><span>append rows + batch log</span></li>
+            <li><b>Monitor evidence</b><span>quality, drift, delayed labels</span></li>
+            <li><b>Human review</b><span>investigate before acting</span></li>
+            <li><b>New controlled study</b><span>only when deliberately started</span></li>
+          </ol>
+          <a class="change-boundary" href="#new-data"><strong>Deliberate stop</strong><span>No retraining, registry promotion, or serving change is triggered automatically.</span></a>
+        </div>
+      </section>
+
       <section class="controls" aria-label="Animation controls">
         <button class="data-button" id="startHistorical" type="button">1. Historical data → ML</button>
         <button class="intake-button" id="startIntake" type="button">2. New data arrives</button>
         <button class="ml-button" id="startServing" type="button">3. New API request</button>
         <button class="future-button" id="startFuture" type="button">4. Future model change</button>
+        <button class="ml-button" id="startCi" type="button">5. CI &amp; model checks</button>
         <button class="primary" id="togglePause" type="button" disabled>Pause animation</button>
         <button class="secondary" id="reset" type="button">Reset</button>
       </section>
@@ -112,6 +190,17 @@
             <button class="step-card future last" data-step="deploy" type="button"><i>⇡</i><b>Explicit version change</b><small>Deliberately pin after approval</small></button>
           </div>
         </section>
+
+        <section class="lane ml-lane" id="ci-checks" aria-labelledby="ci-heading">
+          <header class="lane-title"><span>06</span><div><h2 id="ci-heading">CI and model review</h2><p>Code checks, container verification and a separate candidate review tool</p></div></header>
+          <div class="track three">
+            <button class="step-card ml" data-step="ci" type="button"><i>CI</i><b>Automated code checks</b><small>Lint, synthetic smoke and regression tests</small></button>
+            <button class="step-card serving" data-step="ciContainer" type="button"><i>API</i><b>Container check</b><small>Build, synthetic readiness and prediction</small></button>
+            <button class="step-card future last" data-step="modelGate" type="button"><i>✓</i><b>Candidate review gate</b><small>Separate validation and compatibility check</small></button>
+          </div>
+          <p class="lane-rule"><strong>What is verified:</strong> a local run passed 159 tests and 20 subtests; the synthetic container returned HTTP 200 for readiness and prediction. The hosted Actions run for commit f9c4f63 passed both jobs. The CI jobs run separately; the candidate gate is invoked separately and does not approve or deploy a model.</p>
+          <p class="lane-rule"><strong>Prepared delivery path:</strong> a manual run can publish a verified API image to GitHub Container Registry after CI and a configured reviewer approval. This updated workflow and its approval settings have not yet been verified on GitHub. The image contains no private model bundle, and publication does not deploy or approve a model.</p>
+        </section>
       </section>
 
 
@@ -151,6 +240,6 @@
 
       <footer><span>Financial fraud detection MLOps thesis prototype</span><span>Space pauses/resumes · local presentation asset · no data processing or model call</span></footer>
     </main>
-    <script src="app.js?v=5"></script>
+    <script src="app.js?v=7"></script>
   </body>
 </html>

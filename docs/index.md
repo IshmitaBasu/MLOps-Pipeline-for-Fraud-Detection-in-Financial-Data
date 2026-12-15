@@ -8,6 +8,7 @@ Start with the [project overview](../README.md), then choose the explanation, co
 | --- | --- |
 | Understand folders, code responsibilities and pipeline connections | [Repository guide](guides/repository_guide.md) |
 | Copy commands with the correct working directory | [Run commands](guides/run_commands.md) |
+| CI workflow, verification evidence and model review gates | [CI and model gates](guides/ci_and_model_gates.md) |
 | Current status, detailed findings and remaining thesis work | [Project status](reports/project_status.md) |
 | Proposal objectives and completed evaluation evidence | [Evaluation evidence matrix](reports/evaluation_evidence_matrix.md) |
 | Architecture diagrams | [Architecture source](architecture/Architecture_Diagram.drawio) |

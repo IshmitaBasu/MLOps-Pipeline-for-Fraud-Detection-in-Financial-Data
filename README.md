@@ -73,4 +73,4 @@ try {
 
 If already inside `Code snippets/`, use `..\masters_thesis\Scripts\python.exe -m pytest tests -q`.
 
-Latest verification: **155 tests and 20 subtests passed**. See the [verification history](docs/reports/project_status.md#verification-history) for details.
+Latest user-reported local verification: **159 tests and 20 subtests passed**. See the [verification history](docs/reports/project_status.md#verification-history) for details and the [CI guide](docs/guides/ci_and_model_gates.md) for the hosted-run boundary.
