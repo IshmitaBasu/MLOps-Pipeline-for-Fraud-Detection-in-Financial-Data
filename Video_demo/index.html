@@ -198,8 +198,8 @@
             <button class="step-card serving" data-step="ciContainer" type="button"><i>API</i><b>Container check</b><small>Build, synthetic readiness and prediction</small></button>
             <button class="step-card future last" data-step="modelGate" type="button"><i>✓</i><b>Candidate review gate</b><small>Separate validation and compatibility check</small></button>
           </div>
-          <p class="lane-rule"><strong>What is verified:</strong> a local run passed 159 tests and 20 subtests; the synthetic container returned HTTP 200 for readiness and prediction. The hosted Actions run for commit f9c4f63 passed both jobs. The CI jobs run separately; the candidate gate is invoked separately and does not approve or deploy a model.</p>
-          <p class="lane-rule"><strong>Prepared delivery path:</strong> a manual run can publish a verified API image to GitHub Container Registry after CI and a configured reviewer approval. This updated workflow and its approval settings have not yet been verified on GitHub. The image contains no private model bundle, and publication does not deploy or approve a model.</p>
+          <p class="lane-rule"><strong>What is verified:</strong> a local run passed 159 tests and 20 subtests; the synthetic container returned HTTP 200 for readiness and prediction. Hosted CI passed for commit cb097cb. The CI jobs run separately; the candidate gate is invoked separately and does not approve or deploy a model.</p>
+          <p class="lane-rule"><strong>Reviewed image delivery:</strong> manual Actions run #3 passed on its second attempt and published the commit-tagged API image to GitHub Container Registry after project-owner approval. The image contains no private model bundle, and publication does not deploy or approve a model.</p>
         </section>
       </section>
 
@@ -240,6 +240,6 @@
 
       <footer><span>Financial fraud detection MLOps thesis prototype</span><span>Space pauses/resumes · local presentation asset · no data processing or model call</span></footer>
     </main>
-    <script src="app.js?v=7"></script>
+    <script src="app.js?v=8"></script>
   </body>
 </html>

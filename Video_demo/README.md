@@ -11,7 +11,7 @@ The page illustrates the system and its checks:
 5. Monitoring, human investigation and the deliberately controlled path required before a future model version could be selected.
 6. CI code and synthetic-container checks, plus a separately invoked candidate review gate.
 
-The CI lane also describes a locally prepared, manual GitHub Container Registry delivery path. It requires configured reviewer protection and a successful hosted run before it can be claimed as verified; the image contains no private model bundle and does not deploy a model.
+The CI lane also describes manual GitHub Container Registry delivery. Hosted run #3 for commit `cb097cb` succeeded on its second attempt after project-owner approval; the image contains no private model bundle and does not deploy a model. Details, including the first failed attempt and image digest, are in the [CI guide](../docs/guides/ci_and_model_gates.md).
 
 Before the animated routes, a compact system overview presents the primary research path as prepared data, controlled study, pinned registry version and API scoring. Each stage states what it receives, what it produces and the control that constrains it. A separate change-control strip makes the core boundary explicit: later data is stored and monitored, but cannot retrain, promote or replace the serving model automatically.
 
